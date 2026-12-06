@@ -1,4 +1,4 @@
-<!-- webapp/index.html · Bloom v3 — реальный размер кольца + отметка окончания менструации -->
+<!-- webapp/index.html · Bloom v3.1 — редактирование данных профиля + живое кольцо + окончание менструации -->
 <!DOCTYPE html>
 <html lang="ru" data-theme="nocturne" data-density="cozy">
 <head>
@@ -10,13 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-/* ════════ ТОКЕНЫ ════════ */
 :root{
-  --per:#FF4D8D; --int:#C026D3; --ovu:#7C5CFC; --fer:#FFB020; --well:#3B82F6;
-  --solo:#A3E635; --touch:#14B8A6; --pain:#E11D48; --none:#8E8AA3;
-  --ok:#22C55E; --warn:#F59E0B; --danger:#EF4444; --info:#38BDF8;
-  --glow:1; --bgi:1; --fs:1; --rs:240px;
-  --r:22px; --pad:16px; --gap:12px; --wrap:640px; --edge:13px;
+  --per:#FF4D8D;--int:#C026D3;--ovu:#7C5CFC;--fer:#FFB020;--well:#3B82F6;
+  --solo:#A3E635;--touch:#14B8A6;--pain:#E11D48;--none:#8E8AA3;
+  --ok:#22C55E;--warn:#F59E0B;--danger:#EF4444;--info:#38BDF8;
+  --glow:1;--bgi:1;--fs:1;--rs:240px;
+  --r:22px;--pad:16px;--gap:12px;--wrap:640px;--edge:13px;
   font-size:calc(16px * var(--fs));
 }
 [data-theme="nocturne"]{--bg:#140E1A;--bg2:#1D1426;--surf:#221830;--surf2:#2B1F3B;--line:#3A2C4E;--ink:#F6EEFA;--mut:#A392B5;--scrim:rgba(10,6,14,.66);--a1:#FF4D8D;--a2:#C026D3;--acc:#FF4D8D;--accInk:#FF9CC2;--accSoft:#3B1B34;--shadow:0 14px 40px rgba(0,0,0,.45)}
@@ -26,28 +25,23 @@
 [data-density="compact"]{--r:16px;--pad:12px;--gap:9px;--edge:10px}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{font-family:'Manrope',-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);
-  overflow-x:hidden;overscroll-behavior-y:none;scrollbar-width:thin;scrollbar-color:var(--acc) var(--bg2)}
+body{font-family:'Manrope',-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden;overscroll-behavior-y:none;scrollbar-width:thin;scrollbar-color:var(--acc) var(--bg2)}
 ::-webkit-scrollbar{width:9px;height:9px}
-::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-track{background:var(--bg2);border-radius:9px}
 ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--a1),var(--a2));border-radius:9px;border:2px solid var(--bg2)}
 ::-webkit-scrollbar-thumb:hover{background:var(--acc)}
 .nomotion *{animation:none!important;transition:none!important}
 .noblur .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 img,svg{max-width:100%}
 b,strong{font-weight:800}
-/* ════════ ФОН ════════ */
 .bgwrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(120% 80% at 10% 0%,var(--bg2) 0%,var(--bg) 60%)}
 .blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:calc(.42*var(--bgi))}
 .b1{width:min(340px,72vw);height:min(340px,72vw);background:var(--a1);top:-90px;right:-70px;animation:drift 19s ease-in-out infinite alternate}
 .b2{width:min(300px,66vw);height:min(300px,66vw);background:var(--a2);bottom:8%;left:-110px;opacity:calc(.3*var(--bgi));animation:drift 24s ease-in-out infinite alternate-reverse}
 .b3{width:min(220px,50vw);height:min(220px,50vw);background:var(--ovu);top:42%;right:-90px;opacity:calc(.2*var(--bgi));animation:drift 30s ease-in-out infinite alternate}
 @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-38px,52px) scale(1.18)}}
-.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:calc(.055*var(--bgi));
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
-/* ════════ КАРКАС ════════ */
-.wrap{position:relative;z-index:2;max-width:var(--wrap);margin:0 auto;
-  padding:calc(12px + env(safe-area-inset-top)) var(--edge) calc(102px + env(safe-area-inset-bottom))}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:calc(.055*var(--bgi));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+.wrap{position:relative;z-index:2;max-width:var(--wrap);margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) var(--edge) calc(102px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:10px;padding:2px 2px 12px}
 .logo{font-weight:800;font-size:clamp(1.1rem,4.6vw,1.34rem);letter-spacing:-.6px;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .logo span{background:linear-gradient(100deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -65,20 +59,16 @@ header{display:flex;align-items:center;gap:10px;padding:2px 2px 12px}
 .tiny{font-size:.72rem;color:var(--mut);font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 .greet{font-size:.8rem;color:var(--mut);font-weight:700}
 h1.title{font-size:clamp(1.06rem,4.6vw,1.3rem);font-weight:800;letter-spacing:-.5px;margin:1px 0 13px}
-/* ════════ ДЕМО ════════ */
-.demo{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:15px;margin-bottom:var(--gap);flex-wrap:wrap;
-  background:linear-gradient(100deg,color-mix(in srgb,var(--fer) 22%,var(--surf)),var(--surf));border:1px solid color-mix(in srgb,var(--fer) 45%,var(--line))}
+.demo{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:15px;margin-bottom:var(--gap);flex-wrap:wrap;background:linear-gradient(100deg,color-mix(in srgb,var(--fer) 22%,var(--surf)),var(--surf));border:1px solid color-mix(in srgb,var(--fer) 45%,var(--line))}
 .demo b{font-size:.78rem;font-weight:800;display:block}
 .demo .tiny{font-size:.68rem}
 .demo button{margin-left:auto;flex-shrink:0}
-/* ════════ КНОПКИ ════════ */
 .btn{display:block;width:100%;border:none;border-radius:15px;padding:13px 12px;font-size:clamp(.82rem,3.4vw,.92rem);font-weight:800;font-family:inherit;cursor:pointer;transition:transform .14s,filter .2s;letter-spacing:-.2px;line-height:1.25}
 .btn:active{transform:scale(.975)}
 .btn-p{background:linear-gradient(100deg,var(--a1),var(--a2));color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.22)}
 .btn-s{background:var(--accSoft);color:var(--accInk)}
 .btn-g{background:transparent;color:var(--mut);border:1.5px solid var(--line)}
 .btn-d{background:color-mix(in srgb,var(--danger) 18%,var(--surf));color:var(--danger)}
-.btn-ok{background:color-mix(in srgb,var(--touch) 20%,var(--surf));color:var(--touch)}
 .btn-sm{padding:9px 13px;font-size:.78rem;width:auto;border-radius:12px}
 .row{display:flex;gap:9px;flex-wrap:wrap}.row .btn{flex:1 1 130px}
 .row.tight{flex-wrap:nowrap}.row.tight .btn{flex:1 1 0;min-width:0}
@@ -87,38 +77,27 @@ h1.title{font-size:clamp(1.06rem,4.6vw,1.3rem);font-weight:800;letter-spacing:-.
 .chip:active{transform:scale(.94)}
 .chip.on{background:linear-gradient(100deg,var(--a1),var(--a2));border-color:transparent;color:#fff}
 .chip .k{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.chip.drag{cursor:grab}
-.chip.dragging{opacity:.4}
-.chip.over{border-color:var(--acc);box-shadow:0 0 0 2px var(--accSoft)}
+.chip.drag{cursor:grab}.chip.dragging{opacity:.4}.chip.over{border-color:var(--acc);box-shadow:0 0 0 2px var(--accSoft)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg .chip{flex:1 1 44px;justify-content:center;padding:10px 4px;min-width:0}
-/* ════════ КОЛЬЦО · ЖИВОЙ РАЗМЕР ════════ */
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(14px,4vw,24px) var(--pad);overflow:hidden}
 .ringbox{position:relative;width:240px;height:240px;flex:0 0 auto;cursor:pointer;--rs:240px}
 .rsvg{position:absolute;inset:0}
-.ringbox svg{display:block;width:100%;height:100%;transform:rotate(-90deg);
-  filter:drop-shadow(0 0 calc(var(--rs)*.06) rgba(255,77,141,calc(.42*var(--glow))))}
+.ringbox svg{display:block;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 calc(var(--rs)*.06) rgba(255,77,141,calc(.42*var(--glow))))}
 .ringbox.isper svg{filter:drop-shadow(0 0 calc(var(--rs)*.07) rgba(255,77,141,calc(.6*var(--glow))))}
 .rfg{transition:stroke-dashoffset 1.05s cubic-bezier(.22,1,.36,1)}
-.rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:calc(var(--rs)*.012);padding:0 calc(var(--rs)*.14);pointer-events:none}
+.rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--rs)*.012);padding:0 calc(var(--rs)*.14);pointer-events:none}
 .rc-l{font-size:max(8.5px,calc(var(--rs)*.046));font-weight:800;letter-spacing:calc(var(--rs)*.008);color:var(--mut);text-transform:uppercase;line-height:1.1}
-.rc-n{font-size:calc(var(--rs)*.255);font-weight:800;line-height:.95;letter-spacing:calc(var(--rs)*-.013);
-  background:linear-gradient(160deg,var(--ink),var(--accInk));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rc-n{font-size:calc(var(--rs)*.255);font-weight:800;line-height:.95;letter-spacing:calc(var(--rs)*-.013);background:linear-gradient(160deg,var(--ink),var(--accInk));-webkit-background-clip:text;background-clip:text;color:transparent}
 .rc-s{font-size:max(9.5px,calc(var(--rs)*.053));font-weight:700;color:var(--mut);line-height:1.2}
 .pchip{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:9px 15px;border-radius:99px;font-weight:800;font-size:clamp(.76rem,3.2vw,.85rem);background:var(--accSoft);color:var(--accInk);max-width:100%}
 .cd{margin-top:9px;font-size:clamp(.78rem,3.3vw,.86rem);font-weight:600;color:var(--mut);line-height:1.45}
 .cd b{color:var(--ink)}
 .heroact{margin-top:13px;width:100%;max-width:330px;display:flex;flex-direction:column;gap:8px}
-.endbadge{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:8px 13px;border-radius:99px;font-size:.76rem;font-weight:800;
-  background:color-mix(in srgb,var(--touch) 18%,var(--surf));color:var(--touch);border:1px solid color-mix(in srgb,var(--touch) 36%,var(--line))}
-.endbadge button{background:none;border:none;color:inherit;font-family:inherit;font-weight:800;font-size:.72rem;cursor:pointer;text-decoration:underline;padding:0}
-/* ════════ БЫСТРЫЕ ДЕЙСТВИЯ ════════ */
 .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .qa button{border:1px solid var(--line);background:var(--surf2);border-radius:16px;padding:12px 3px;cursor:pointer;font-family:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:5px;font-size:clamp(.58rem,2.5vw,.68rem);font-weight:700;transition:transform .14s,border-color .2s;min-width:0}
 .qa button:active{transform:scale(.93)}
 .qa button:hover{border-color:var(--acc)}
 .qa i{font-style:normal;font-size:clamp(1.05rem,4.6vw,1.28rem)}
-/* ════════ ГРАФИКИ ════════ */
 .bars{display:flex;align-items:flex-end;gap:clamp(4px,1.6vw,8px);height:96px;margin-top:6px}
 .bc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
 .bar{width:100%;max-width:30px;border-radius:8px 8px 4px 4px;min-height:6px;background:linear-gradient(180deg,var(--a1),var(--a2));animation:grow .7s cubic-bezier(.22,1,.36,1) both}
@@ -143,8 +122,7 @@ h1.title{font-size:clamp(1.06rem,4.6vw,1.3rem);font-weight:800;letter-spacing:-.
 .prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.84rem;font-weight:700}
 .prow:last-child{border:none}
 .prow b{min-width:0;overflow-wrap:anywhere}
-.prow span{color:var(--mut);font-size:.75rem;font-weight:600;text-align:right;flex:0 0 auto;max-width:56%}
-/* ════════ КАЛЕНДАРЬ ════════ */
+.prow span{color:var(--mut);font-size:.75rem;font-weight:600;text-align:right;flex:0 0 auto;max-width:58%}
 .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 .calt{font-size:clamp(.95rem,4vw,1.08rem);font-weight:800;letter-spacing:-.3px}
 .calnav{display:flex;gap:6px;flex:0 0 auto}
@@ -161,7 +139,6 @@ h1.title{font-size:clamp(1.06rem,4.6vw,1.3rem);font-weight:800;letter-spacing:-.
 .day .mk{position:absolute;bottom:3px;display:flex;gap:2px}
 .day .mk i{width:4px;height:4px;border-radius:50%;display:block}
 .day.per .mk i{box-shadow:0 0 0 1px rgba(255,255,255,.6)}
-/* ════════ ЖУРНАЛ ════════ */
 .search{display:flex;align-items:center;gap:9px;background:var(--surf2);border:1.5px solid var(--line);border-radius:15px;padding:11px 12px;margin-bottom:11px}
 .search input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--ink);font-family:inherit;font-size:.88rem;font-weight:600}
 .search input::placeholder{color:var(--mut)}
@@ -184,7 +161,6 @@ h1.title{font-size:clamp(1.06rem,4.6vw,1.3rem);font-weight:800;letter-spacing:-.
 .empty{text-align:center;padding:24px 10px}
 .empty .e{font-size:2.6rem;margin-bottom:10px}
 .selbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:15px;background:var(--accSoft);margin-bottom:10px;font-size:.8rem;font-weight:800;color:var(--accInk);flex-wrap:wrap}
-/* ════════ ПАРТНЁР ════════ */
 .code{font-size:clamp(1.1rem,5.4vw,1.5rem);font-weight:800;letter-spacing:4px;text-align:center;padding:13px;background:var(--accSoft);border-radius:16px;color:var(--accInk);margin:11px 0;overflow-wrap:anywhere}
 .input{width:100%;min-width:0;border:1.5px solid var(--line);background:var(--surf2);color:var(--ink);border-radius:14px;padding:12px 13px;font-size:.88rem;font-family:inherit;font-weight:600;outline:none;transition:border-color .2s}
 .input:focus{border-color:var(--acc)}
@@ -203,7 +179,6 @@ select.input{appearance:none;cursor:pointer;background-image:linear-gradient(45d
 .px{margin-left:auto;background:none;border:none;font-size:.95rem;color:var(--mut);cursor:pointer;padding:6px;flex:0 0 auto}
 .lock{display:flex;gap:8px;align-items:flex-start;padding:11px 12px;border-radius:14px;background:color-mix(in srgb,var(--touch) 14%,var(--surf2));border:1px solid color-mix(in srgb,var(--touch) 34%,var(--line));margin-top:11px}
 .lock .tiny{color:var(--ink);opacity:.88}
-/* ════════ НАСТРОЙКИ ВИДА ════════ */
 .ctl{margin-bottom:14px}
 .ctl .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.7rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin-bottom:7px}
 .ctl .lab b{color:var(--accInk);font-size:.78rem;letter-spacing:0;white-space:nowrap}
@@ -228,7 +203,6 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
 .live{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surf2);border:1px dashed var(--line);margin-bottom:12px}
 .live .mini{width:44px;height:44px;flex:0 0 auto;position:relative}
 .live .mini svg{transform:rotate(-90deg)}
-/* ════════ PLUS ════════ */
 .bp{display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;background:var(--surf2);border:1.5px solid var(--line);border-radius:17px;padding:12px;margin-bottom:8px;font-family:inherit;color:var(--ink);transition:transform .14s,border-color .2s;position:relative;overflow:hidden}
 .bp:active{transform:scale(.975)}
 .bp:hover{border-color:var(--acc)}
@@ -243,21 +217,32 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
 .badge{position:absolute;top:0;right:0;font-size:.55rem;font-weight:800;letter-spacing:.7px;background:var(--acc);color:#fff;padding:3px 8px;border-radius:0 15px 0 11px}
 .spin{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--accSoft);border-top-color:var(--acc);display:inline-block;animation:sp .7s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
-/* ════════ НАВИГАЦИЯ ════════ */
-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(--line);
-  padding:7px max(8px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right));
-  background:color-mix(in srgb,var(--surf) 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.profile{display:flex;align-items:center;gap:12px}
+.pav{width:52px;height:52px;border-radius:17px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;color:#fff;background:linear-gradient(140deg,var(--a1),var(--a2));box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.pfacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pf{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;font-weight:800;padding:5px 9px;border-radius:99px;background:var(--surf2);border:1px solid var(--line);color:var(--mut)}
+.pf b{color:var(--accInk)}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surf2);border:1.5px solid var(--line);border-radius:15px;padding:5px}
+.stepper button{width:40px;height:38px;border-radius:11px;border:none;background:var(--surf);font-size:1.15rem;font-weight:800;color:var(--accInk);cursor:pointer;font-family:inherit;flex:0 0 auto}
+.stepper button:active{transform:scale(.92)}
+.stepper b{font-size:1.15rem;font-weight:800}
+.stepper span{font-size:.68rem;color:var(--mut);font-weight:700}
+.pvcard{background:linear-gradient(120deg,var(--accSoft),var(--surf2));border:1px solid var(--line);border-radius:17px;padding:13px;margin-bottom:15px}
+.pvcard .big2{display:flex;align-items:baseline;gap:8px}
+.pvcard .big2 b{font-size:1.7rem;font-weight:800;color:var(--accInk);line-height:1}
+.pvcard .big2 span{font-size:.72rem;color:var(--mut);font-weight:700}
+.pvrow{display:flex;justify-content:space-between;gap:10px;font-size:.76rem;font-weight:700;padding:6px 0;border-top:1px solid var(--line);margin-top:8px}
+.pvrow span{color:var(--mut);font-weight:600;text-align:right}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(--line);padding:7px max(8px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right));background:color-mix(in srgb,var(--surf) 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .nin{max-width:var(--wrap);margin:0 auto;display:flex;gap:3px}
 .nb{flex:1 1 0;min-width:0;background:none;border:none;border-radius:14px;padding:6px 1px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);font-size:clamp(.5rem,2.2vw,.6rem);font-weight:800;transition:all .2s}
 .nb i{font-style:normal;font-size:clamp(1rem,4.4vw,1.18rem);transition:transform .2s}
 .nb span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nb.on{color:var(--accInk);background:var(--accSoft)}
 .nb.on i{transform:translateY(-1px) scale(1.08)}
-/* ════════ ШТОРКИ ════════ */
 .ov{position:fixed;inset:0;z-index:100;background:var(--scrim);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center}
 .ov.on{display:flex}
-.sheet{background:var(--surf);width:100%;max-width:var(--wrap);max-height:min(92dvh,92vh);overflow-y:auto;overscroll-behavior:contain;
-  border-radius:26px 26px 0 0;padding:12px var(--pad) calc(22px + env(safe-area-inset-bottom));animation:up .32s cubic-bezier(.22,1,.36,1);border-top:1px solid var(--line)}
+.sheet{background:var(--surf);width:100%;max-width:var(--wrap);max-height:min(92dvh,92vh);overflow-y:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding:12px var(--pad) calc(22px + env(safe-area-inset-bottom));animation:up .32s cubic-bezier(.22,1,.36,1);border-top:1px solid var(--line)}
 @keyframes up{from{transform:translateY(70px);opacity:.5}}
 .handle{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;position:sticky;top:-12px;background:var(--surf);padding:6px 0;z-index:2}
@@ -273,15 +258,11 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
 .big{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px;border-radius:17px;background:var(--surf2);border:1.5px solid var(--line);margin-bottom:14px}
 .big b{font-size:2rem;font-weight:800;color:var(--accInk);line-height:1}
 .big span{font-size:.76rem;color:var(--mut);font-weight:700;line-height:1.35}
-/* ════════ ТОСТ ════════ */
-#toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(18px);
-  background:var(--ink);color:var(--bg);padding:11px 15px;border-radius:99px;font-size:.8rem;font-weight:800;z-index:300;opacity:0;pointer-events:none;
-  transition:all .3s;max-width:min(92vw,520px);display:flex;align-items:center;gap:11px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(18px);background:var(--ink);color:var(--bg);padding:11px 15px;border-radius:99px;font-size:.8rem;font-weight:800;z-index:300;opacity:0;pointer-events:none;transition:all .3s;max-width:min(92vw,520px);display:flex;align-items:center;gap:11px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 #toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tact{background:var(--acc);color:#fff;border:none;border-radius:99px;padding:6px 12px;font-size:.74rem;font-weight:800;cursor:pointer;font-family:inherit;flex:0 0 auto}
 #conf{position:fixed;inset:0;z-index:400;pointer-events:none}
-/* ════════ ОНБОРДИНГ ════════ */
 #ob{position:fixed;inset:0;z-index:200;background:var(--bg);display:none;overflow-y:auto}
 #ob.on{display:block}
 .oin{max-width:440px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2}
@@ -293,36 +274,11 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
 .odots i.on{background:var(--acc);width:22px;border-radius:4px}
 .os{display:none}.os.on{display:block;animation:rise .3s ease}
 .rv{text-align:center;font-size:1.8rem;font-weight:800;color:var(--accInk)}
-/* ════════ АДАПТАЦИЯ ════════ */
-@media (max-width:400px){
-  .qa{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .themes{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .heat{grid-template-columns:repeat(10,minmax(0,1fr))}
-  .kinds{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .row{flex-wrap:wrap}
-}
-@media (max-width:340px){
-  :root{--edge:9px;--pad:11px}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .nb span{font-size:.48rem}
-}
-@media (min-width:900px){
-  :root{--wrap:720px;--pad:20px;--gap:14px}
-  .qa button{padding:15px 6px}
-}
-@media (orientation:landscape) and (max-height:560px){
-  .hero{padding:12px var(--pad)}
-  .pchip{margin-top:10px}
-  .heroact{margin-top:10px}
-  nav{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
-  .nb{flex-direction:row;gap:6px;padding:5px 2px}
-  .nb i{font-size:1rem}
-  .wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
-  #toast{bottom:calc(70px + env(safe-area-inset-bottom))}
-}
-@media (hover:hover){
-  .jrow:hover,.bp:hover,.day:hover{border-color:var(--acc)}
-}
+@media (max-width:400px){.qa{grid-template-columns:repeat(2,minmax(0,1fr))}.themes{grid-template-columns:repeat(2,minmax(0,1fr))}.heat{grid-template-columns:repeat(10,minmax(0,1fr))}.kinds{grid-template-columns:repeat(2,minmax(0,1fr))}.row{flex-wrap:wrap}}
+@media (max-width:340px){:root{--edge:9px;--pad:11px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nb span{font-size:.48rem}}
+@media (min-width:900px){:root{--wrap:720px;--pad:20px;--gap:14px}.qa button{padding:15px 6px}}
+@media (orientation:landscape) and (max-height:560px){.hero{padding:12px var(--pad)}.pchip{margin-top:10px}.heroact{margin-top:10px}nav{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}.nb{flex-direction:row;gap:6px;padding:5px 2px}.nb i{font-size:1rem}.wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))}#toast{bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media (hover:hover){.jrow:hover,.bp:hover,.day:hover{border-color:var(--acc)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -338,6 +294,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
   <header>
     <div class="logo">🌸 <span>Bloom</span></div>
     <div class="hgrow"></div>
+    <button class="ib" data-a="profile" title="Мои данные">👤</button>
     <button class="ib" data-a="go" data-tab="journal" title="Журнал">🔍</button>
     <button class="ib" data-a="go" data-tab="more" title="Настройки">⚙️</button>
   </header>
@@ -358,6 +315,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
 </div></nav>
 
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="importfile" accept=".json,application/json" style="display:none">
 
 <div id="ob"><div class="oin">
   <div class="odots"><i class="on"></i><i></i><i></i></div>
@@ -375,7 +333,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
   </div>
   <div class="os" id="os2">
     <div class="oe">⚙️</div><div class="oh">Твой ритм</div>
-    <div class="op">Это значения по умолчанию. Как только отметишь окончание менструации, приложение начнёт считать по твоим реальным дням.</div>
+    <div class="op">Эти значения можно поменять в любой момент: вкладка «Ещё» → «Мои данные».</div>
     <div class="fg"><div class="rv" id="obcv">28</div><div class="tiny" style="text-align:center;margin-bottom:6px">длина цикла, дней</div><input type="range" min="21" max="45" value="28" data-in="obcycle"></div>
     <div class="fg"><div class="rv" id="obpv">5</div><div class="tiny" style="text-align:center;margin-bottom:6px">обычная длительность менструации</div><input type="range" min="2" max="10" value="5" data-in="obperiod"></div>
     <div class="row tight"><button class="btn btn-g" data-a="obback">←</button><button class="btn btn-p" data-a="obdone">Готово 🌸</button></div>
@@ -384,24 +342,21 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
 
 <div id="toast"></div>
 
-<input type="file" id="importfile" accept=".json,application/json" style="display:none">
-
 <script>
 (function(){
 'use strict';
-/* ═══════════ УТИЛИТЫ ═══════════ */
-var TG = window.Telegram && window.Telegram.WebApp;
-var LS = 'bloom_v3';
-var $ = function(s){return document.querySelector(s);};
-var esc = function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
-var pad = function(n){return String(n).padStart(2,'0');};
-var fmt = function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
-var parse = function(s){var a=String(s).split('-');return new Date(+a[0],+a[1]-1,+a[2]);};
-var addD = function(d,n){var r=new Date(d);r.setDate(r.getDate()+n);return r;};
-var diff = function(a,b){return Math.round((b-a)/864e5);};
-var today = function(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
-var clamp = function(v,a,b){return Math.min(b,Math.max(a,v));};
-var uid = function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);};
+var TG=window.Telegram&&window.Telegram.WebApp,LS='bloom_v3';
+var $=function(s){return document.querySelector(s);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var pad=function(n){return String(n).padStart(2,'0');};
+var fmt=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+var parse=function(s){var a=String(s||'').split('-');return new Date(+a[0],+a[1]-1,+a[2]);};
+var addD=function(d,n){var r=new Date(d);r.setDate(r.getDate()+n);return r;};
+var diff=function(a,b){return Math.round((b-a)/864e5);};
+var today=function(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
+var clamp=function(v,a,b){return Math.min(b,Math.max(a,v));};
+var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);};
+var clone=function(o){return JSON.parse(JSON.stringify(o));};
 var MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 var MF=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -412,7 +367,6 @@ var plural=function(n,a,b,c){n=Math.abs(n)%100;var d=n%10;if(n>10&&n<20)return c
 var days=function(n){return n+' '+plural(n,'день','дня','дней');};
 var haptic=function(t){try{if(TG&&TG.HapticFeedback){if(t==='ok')TG.HapticFeedback.notificationOccurred('success');else if(t==='err')TG.HapticFeedback.notificationOccurred('error');else TG.HapticFeedback.impactOccurred(t||'light');}}catch(e){}};
 
-/* ═══════════ СПРАВОЧНИКИ ═══════════ */
 var PH={
  menstrual:{i:'🌸',n:'Менструация',c:'var(--per)',d:'Дни обновления. Энергия может быть ниже — это нормально. Слушай тело и давай ему отдых.',t:['Тепло на живот и поясницу — грелка творит чудеса','Железо в еде: гречка, гранат, тёмный шоколад','Лёгкая растяжка вместо тяжёлых тренировок','Либидо может быть низким — это физиология, а не холодность']},
  follicular:{i:'🌱',n:'Фолликулярная',c:'var(--touch)',d:'Эстроген растёт — энергия и настроение поднимаются. Лучшее время начинать новое.',t:['Планируй важные дела на эти дни','Тренировки заходят отлично','Желание обычно растёт к концу фазы','Кожа сияет — время для фото и выходов']},
@@ -421,14 +375,7 @@ var PH={
  luteal:{i:'🍂',n:'Лютеиновая',c:'var(--well)',d:'Прогестерон растёт. Ближе к концу возможен ПМС: перепады настроения, тяга к сладкому.',t:['Снизь темп — это не лень, это физиология','Магний и сон смягчают ПМС','Либидо может падать — не дави на себя','Не принимай важных решений на эмоциях']},
  late:{i:'⏳',n:'Задержка',c:'var(--warn)',d:'Цикл длиннее обычного. Стресс, болезни и нагрузки могут сдвигать даты.',t:['Сдвиг на несколько дней — норма','Если задержка больше 7–10 дней — покажись врачу','Отметь начало, когда придёт — прогноз уточнится','Тревога сама может усилить задержку']}
 };
-var KINDS={
- sex:{i:'💞',n:'Секс',c:'var(--per)'},
- desire:{i:'🔥',n:'Желание',c:'var(--fer)'},
- solo:{i:'🌙',n:'Соло',c:'var(--solo)'},
- touch:{i:'🫂',n:'Близость',c:'var(--touch)'},
- pain:{i:'⚠️',n:'Дискомфорт',c:'var(--pain)'},
- none:{i:'🚫',n:'Не хотелось',c:'var(--none)'}
-};
+var KINDS={sex:{i:'💞',n:'Секс',c:'var(--per)'},desire:{i:'🔥',n:'Желание',c:'var(--fer)'},solo:{i:'🌙',n:'Соло',c:'var(--solo)'},touch:{i:'🫂',n:'Близость',c:'var(--touch)'},pain:{i:'⚠️',n:'Дискомфорт',c:'var(--pain)'},none:{i:'🚫',n:'Не хотелось',c:'var(--none)'}};
 var KORDER=['sex','desire','solo','touch','pain','none'];
 var SYM=[['cramps','🌀 Спазмы'],['head','🤕 Голова'],['tired','😴 Усталость'],['bloat','🎈 Вздутие'],['acne','🫧 Высыпания'],['back','🦴 Спина'],['crave','🍫 Тяга к сладкому'],['sleep','🌙 Бессонница'],['breast','💗 Грудь'],['libido','🔥 Либидо']];
 var MOODS=[['great','😄'],['good','🙂'],['ok','😐'],['sad','😔'],['angry','😤'],['tender','🥰']];
@@ -439,6 +386,7 @@ var DTYPE=[['spont','Спонтанное'],['resp','Ответное']];
 var TKEY=[['hug','Объятия'],['kiss','Поцелуи'],['massage','Массаж'],['date','Свидание']];
 var PKEY=[['entry','У входа'],['deep','Глубоко'],['dry','Сухость']];
 var THEMES=[['nocturne','Ноктюрн','#FF4D8D','#C026D3'],['aurora','Аврора','#22D3EE','#7C5CFC'],['ember','Эмбер','#FFB020','#E11D48'],['porcelain','Фарфор','#FF4D8D','#7C5CFC']];
+var LANGS=[['ru','🇷🇺 Русский'],['en','🇬🇧 English'],['uk','🇺🇦 Українська']];
 var CATALOG=[
  {id:'analytics',e:'📊',t:'Глубокая аналитика',d:'ПМС-окно, фазы, разброс цикла',s:50},
  {id:'care',e:'💞',t:'Забота+',d:'Продвинутые советы партнёру',s:75},
@@ -448,40 +396,39 @@ var CATALOG=[
 var CARE={
  ru:{menstrual:['Принеси тёплый плед и что-то вкусное 🍫','Спроси, нужно ли обезболивающее 💊','Возьми на себя бытовые дела 🧹','Не обесценивай боль словами «потерпи» 🫶'],
      follicular:['Позови на свидание — энергии много 🌷','Предложи прогулку, спорт, поездку 🚴','Поддержи её новые идеи 💡','Отличный период для совместных планов ✨'],
-     fertile:['Она на подъёме — поддержи это 🌟','Запланируй что-то приятное вместе 🎉','Комплименты сейчас работают особенно 💐','Близость может быть желаннее — но спроси, а не догадывайся 💬'],
+     fertile:['Она на подъёме — поддержи это 🌟','Запланируй что-то приятное вместе 🎉','Комплименты сейчас работают особенно 💐','Спроси, а не догадывайся 💬'],
      ovulation:['Энергия на пике — стройте планы ✨','Время романтики и близких разговоров 💞','Не откладывай важные разговоры 🗣️','Предложи новое место или опыт 📸'],
      luteal:['Больше терпения: возможен ПМС 🍂','Не спорь по мелочам — обними 🤗','Купи любимые вкусняшки заранее 🛍️','Спроси «чем помочь?» вместо «что случилось?» 💬'],
      late:['Задержка = стресс. Не нагнетай 🫶','Мягко спроси, как она себя чувствует 💬','Если долго — предложи сходить к врачу вместе 🩺','Не шути про беременность, если она тревожится 🤍']},
- en:{menstrual:['Bring a warm blanket and something tasty 🍫','Ask if she needs pain relief 💊','Take over chores today 🧹','Never dismiss pain with “just tolerate it” 🫶'],
+ en:{menstrual:['Bring a warm blanket and something tasty 🍫','Ask if she needs pain relief 💊','Take over chores today 🧹','Never dismiss pain 🫶'],
      follicular:['Invite her out — energy is high 🌷','Suggest a walk, sport or trip 🚴','Support her new ideas 💡','Great time for shared plans ✨'],
-     fertile:['She feels confident — support that 🌟','Plan something nice together 🎉','Compliments land especially well 💐','Intimacy may be more wanted — ask, don’t assume 💬'],
-     ovulation:['Energy is high — make plans ✨','Time for romance and closeness 💞','Don’t postpone important talks 🗣️','Suggest a new place or experience 📸'],
-     luteal:['More patience: PMS may happen 🍂','Don’t argue over small things — hug 🤗','Buy her favorite treats in advance 🛍️','Ask “how can I help?” not “what happened?” 💬'],
-     late:['Late = stress. Don’t amplify it 🫶','Gently ask how she feels 💬','If long — offer a doctor visit together 🩺','No pregnancy jokes if she’s anxious 🤍']},
- uk:{menstrual:['Принеси теплу ковдру і щось смачне 🍫','Запитай, чи потрібне знеболювальне 💊','Візьми на себе побутові справи 🧹','Не знецінюй біль словами «просто потерпи» 🫶'],
+     fertile:['She feels confident — support that 🌟','Plan something nice together 🎉','Compliments land especially well 💐','Ask, do not assume 💬'],
+     ovulation:['Energy is high — make plans ✨','Time for romance and closeness 💞','Do not postpone important talks 🗣️','Suggest a new place 📸'],
+     luteal:['More patience: PMS may happen 🍂','Hug instead of arguing 🤗','Buy her favorite treats in advance 🛍️','Ask how you can help 💬'],
+     late:['Late means stress. Do not amplify 🫶','Gently ask how she feels 💬','Offer a doctor visit together 🩺','No pregnancy jokes 🤍']},
+ uk:{menstrual:['Принеси теплу ковдру і щось смачне 🍫','Запитай, чи потрібне знеболювальне 💊','Візьми на себе побутові справи 🧹','Не знецінюй біль 🫶'],
      follicular:['Запроси на побачення — енергії багато 🌷','Запропонуй прогулянку, спорт, поїздку 🚴','Підтримай її нові ідеї 💡','Чудовий час для спільних планів ✨'],
-     fertile:['Вона на підйомі — підтримай це 🌟','Заплануй щось приємне разом 🎉','Компліменти зараз працюють особливо 💐','Близькість може бути бажанішою — питай, а не здогадуйся 💬'],
-     ovulation:['Енергія на піку — будуйте плани ✨','Час романтики й близьких розмов 💞','Не відкладай важливі розмови 🗣️','Запропонуй нове місце або досвід 📸'],
-     luteal:['Більше терпіння: можливий ПМС 🍂','Не сперечайся через дрібниці — обійми 🤗','Купи улюблені смаколики заздалегідь 🛍️','Питай «чим допомогти?» замість «що сталося?» 💬'],
-     late:['Затримка = стрес. Не нагнітай 🫶','М’яко запитай, як вона почувається 💬','Якщо довго — запропонуй лікаря разом 🩺','Не жартуй про вагітність, якщо вона тривожиться 🤍']}
+     fertile:['Вона на підйомі — підтримай це 🌟','Заплануй щось приємне разом 🎉','Компліменти зараз працюють особливо 💐','Питай, а не здогадуйся 💬'],
+     ovulation:['Енергія на піку — будуйте плани ✨','Час романтики й близьких розмов 💞','Не відкладай важливі розмови 🗣️','Запропонуй нове місце 📸'],
+     luteal:['Більше терпіння: можливий ПМС 🍂','Не сперечайся через дрібниці — обійми 🤗','Купи улюблені смаколики 🛍️','Питай «чим допомогти?» 💬'],
+     late:['Затримка = стрес. Не нагнітай 🫶','М’яко запитай, як вона почувається 💬','Запропонуй лікаря разом 🩺','Не жартуй про вагітність 🤍']}
 };
 var CARE_PLUS={
- ru:{menstrual:['Свари имбирный чай 🍵','Включи её сериал и просто побудь рядом 🛋️'],follicular:['Спланируйте мини-приключение 🗺️','Спроси про её цели 🏔️'],fertile:['Вечер без телефонов — только вы двое 🕯️','Скажи конкретно, за что гордишься ею 💌'],ovulation:['День для важного совместного решения 💍','Прогулка в новом месте 📸'],luteal:['Возьми ужин на себя 🍜','Тихий вечер вместо шумной компании 🕯️'],late:['Купи тест без давления 🧪','Напомни, что ты рядом при любом результате 🫂']},
- en:{menstrual:['Make ginger tea 🍵','Put on her show and just be there 🛋️'],follicular:['Plan a mini-adventure 🗺️','Ask about her goals 🏔️'],fertile:['Phone-free evening together 🕯️','Say specifically what you’re proud of 💌'],ovulation:['A day for a big shared decision 💍','Walk somewhere new 📸'],luteal:['Handle dinner 🍜','Quiet evening over a noisy crowd 🕯️'],late:['Buy a test, no pressure 🧪','Remind her you’re there either way 🫂']},
- uk:{menstrual:['Завари імбирний чай 🍵','Увімкни її серіал і будь поруч 🛋️'],follicular:['Сплануйте міні-пригоду 🗺️','Запитай про її цілі 🏔️'],fertile:['Вечір без телефонів — лише ви двоє 🕯️','Скажи конкретно, чим пишаєшся 💌'],ovulation:['День для важливого спільного рішення 💍','Прогулянка в новому місці 📸'],luteal:['Візьми вечерю на себе 🍜','Тихий вечір замість галасу 🕯️'],late:['Купи тест без тиску 🧪','Нагадай, що ти поруч за будь-якого результату 🫂']}
+ ru:{menstrual:['Свари имбирный чай 🍵','Включи её сериал и побудь рядом 🛋️'],follicular:['Спланируйте мини-приключение 🗺️','Спроси про её цели 🏔️'],fertile:['Вечер без телефонов 🕯️','Скажи, за что гордишься ею 💌'],ovulation:['День для важного решения 💍','Прогулка в новом месте 📸'],luteal:['Возьми ужин на себя 🍜','Тихий вечер вместо шума 🕯️'],late:['Купи тест без давления 🧪','Ты рядом при любом результате 🫂']},
+ en:{menstrual:['Make ginger tea 🍵','Put on her show and be there 🛋️'],follicular:['Plan a mini-adventure 🗺️','Ask about her goals 🏔️'],fertile:['Phone-free evening 🕯️','Say what you are proud of 💌'],ovulation:['A day for a big decision 💍','Walk somewhere new 📸'],luteal:['Handle dinner 🍜','Quiet evening 🕯️'],late:['Buy a test, no pressure 🧪','You are there either way 🫂']},
+ uk:{menstrual:['Завари імбирний чай 🍵','Увімкни її серіал 🛋️'],follicular:['Сплануйте міні-пригоду 🗺️','Запитай про її цілі 🏔️'],fertile:['Вечір без телефонів 🕯️','Скажи, чим пишаєшся 💌'],ovulation:['День для важливого рішення 💍','Прогулянка в новому місці 📸'],luteal:['Візьми вечерю на себе 🍜','Тихий вечір 🕯️'],late:['Купи тест без тиску 🧪','Ти поруч за будь-якого результату 🫂']}
 };
 
-/* ═══════════ СОСТОЯНИЕ ═══════════ */
 var DEF={v:3,demo:false,onboarded:false,code:null,channelHidden:false,
- settings:{name:'',cycleLen:28,periodLen:5,theme:'nocturne',density:'cozy',motion:true,blur:true,
-   glow:100,bg:100,ringW:14,ringFit:78,ringCap:300,font:100,tipsLang:'ru',shareLibido:false},
+ settings:{name:'',cycleLen:28,periodLen:5,cycleMode:'auto',periodMode:'auto',theme:'nocturne',density:'cozy',
+   motion:true,blur:true,glow:100,bg:100,ringW:14,ringFit:78,ringCap:300,font:100,tipsLang:'ru',shareLibido:false},
  periods:[],logs:{},intimacy:[],partners:[],views:[],plus:{packs:[]}};
-var DB, UI={tab:'today',calY:today().getFullYear(),calM:today().getMonth(),q:'',types:[],sort:'new',
- selMode:false,sel:{},draft:null,editId:null,selDate:null,endDraft:null,perDraft:null,
+var DB,UI={tab:'today',calY:today().getFullYear(),calM:today().getMonth(),q:'',types:[],sort:'new',
+ selMode:false,sel:{},draft:null,editId:null,selDate:null,endDraft:null,perDraft:null,profile:null,importData:null,
  ob:0,obd:{name:'',date:fmt(today()),cycle:28,period:5},undo:null,busy:null,channel:'',confirm:null,dragView:null};
 var RING={size:0,ro:null,raf:0};
 
-function blank(){return JSON.parse(JSON.stringify(DEF));}
+function blank(){return clone(DEF);}
 function load(){
   try{
     var raw=localStorage.getItem(LS)||localStorage.getItem('bloom_v2');
@@ -492,21 +439,15 @@ function load(){
     ['periods','intimacy','partners','views'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[];});
     if(!d.logs||typeof d.logs!=='object')d.logs={};
     d.periods=d.periods.filter(function(p){return p&&p.start;}).map(function(p){
-      return {id:p.id||uid(),start:p.start,len:clamp(+p.len||d.settings.periodLen,1,15),end:p.end||null};
-    });
+      return {id:p.id||uid(),start:p.start,len:clamp(+p.len||d.settings.periodLen,1,15),end:p.end||null};});
     return Object.assign(b,d);
   }catch(e){return null;}
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify(DB));}catch(e){}}
-
 function seed(){
   var d=blank();d.demo=true;d.onboarded=true;d.settings.name='Мия';d.code='BLM-7K2F';
   var t=today(),s1=addD(t,-62),s2=addD(t,-34),s3=addD(t,-6);
-  d.periods=[
-    {id:uid(),start:fmt(s1),len:5,end:fmt(addD(s1,4))},
-    {id:uid(),start:fmt(s2),len:5,end:fmt(addD(s2,3))},
-    {id:uid(),start:fmt(s3),len:5,end:null}
-  ];
+  d.periods=[{id:uid(),start:fmt(s1),len:5,end:fmt(addD(s1,4))},{id:uid(),start:fmt(s2),len:5,end:fmt(addD(s2,3))},{id:uid(),start:fmt(s3),len:5,end:null}];
   var wl=[[s1,3,'sad',['cramps','tired'],'Первый день, тяжело'],[addD(s1,2),2,'ok',['cramps'],'Полегче'],
     [addD(s2,1),3,'sad',['cramps','back'],''],[addD(s2,10),4,'great',[],'Много сил'],
     [addD(s3,1),2,'sad',['cramps','tired'],'Грелка спасает'],[addD(s3,3),1,'ok',[],'Почти закончилось'],
@@ -535,11 +476,8 @@ function seed(){
   return d;
 }
 
-/* ═══════════ МАТЕМАТИКА ЦИКЛА ═══════════ */
-function pLen(p,defP){
-  if(p.end){var n=diff(parse(p.start),parse(p.end))+1;if(n>=1&&n<=15)return n;}
-  return clamp(+p.len||defP,1,15);
-}
+/* ── математика цикла ── */
+function pLen(p,defP){if(p.end){var n=diff(parse(p.start),parse(p.end))+1;if(n>=1&&n<=15)return n;}return clamp(+p.len||defP,1,15);}
 function statsOf(list,defC,defP){
   var arr=(list||[]).filter(function(p){return p&&p.start;}).slice().sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;});
   var starts=arr.map(function(p){return p.start;}),gaps=[],i,g;
@@ -549,15 +487,21 @@ function statsOf(list,defC,defP){
   var all=arr.map(function(p){return pLen(p,defP);});
   var pool=conf.length?conf:all;
   var avgP=pool.length?clamp(Math.round(pool.reduce(function(a,b){return a+b;},0)/pool.length),1,15):defP;
-  var spans=arr.map(function(p){var s=parse(p.start),L=pLen(p,defP);
-    return {s:s,e:addD(s,L-1),len:L,actual:!!p.end,p:p};});
+  var spans=arr.map(function(p){var s=parse(p.start),L=pLen(p,defP);return {s:s,e:addD(s,L-1),len:L,actual:!!p.end,p:p};});
   return {starts:starts,gaps:gaps,avgC:avgC,avgP:avgP,spans:spans,confirmed:conf.length,list:arr};
 }
-function myStats(){return statsOf(DB.periods,DB.settings.cycleLen,DB.settings.periodLen);}
+function applyModes(st,s){
+  if(s.cycleMode==='manual')st.avgC=clamp(+s.cycleLen||28,21,45);
+  if(s.periodMode==='manual'){
+    st.avgP=clamp(+s.periodLen||5,2,10);
+    st.spans=st.spans.map(function(x){if(x.actual)return x;var L=st.avgP;return {s:x.s,e:addD(x.s,L-1),len:L,actual:false,p:x.p};});
+  }
+  return st;
+}
+function myStats(){return applyModes(statsOf(DB.periods,DB.settings.cycleLen,DB.settings.periodLen),DB.settings);}
 function predStarts(st,n){var out=[],d;if(!st.starts.length)return out;d=addD(parse(st.starts[st.starts.length-1]),st.avgC);
   for(var i=0;i<n;i++){out.push(d);d=addD(d,st.avgC);}return out;}
 function spanAt(date,st){for(var i=0;i<st.spans.length;i++){var x=st.spans[i];if(date>=x.s&&date<=x.e)return x;}return null;}
-function inLogged(date,st){return !!spanAt(date,st);}
 function spanByStart(d,st){var f=fmt(d);for(var i=0;i<st.spans.length;i++){if(fmt(st.spans[i].s)===f)return st.spans[i];}return null;}
 function baseAt(date,st){var all=st.starts.map(parse).concat(predStarts(st,10)).sort(function(a,b){return a-b;});
   var b=null;for(var i=0;i<all.length;i++){if(all[i]<=date)b=all[i];else break;}return b;}
@@ -579,9 +523,8 @@ function model(st,ref){
   if(!base)return {future:true};
   var next=addD(base,st.avgC),cd=diff(base,ref)+1,late=Math.max(0,diff(next,ref)),until=diff(ref,next);
   var sp=spanAt(ref,st),cur=spanByStart(base,st);
-  var ph=late>0?'late':phaseAt(ref,st);
   return {cd:cd,next:next,late:late,until:until,inP:!!sp,span:sp,cur:cur,base:base,
-    phase:ph,ovu:addD(next,-14),progress:clamp(cd/st.avgC,0,1)};
+    phase:late>0?'late':phaseAt(ref,st),ovu:addD(next,-14),progress:clamp(cd/st.avgC,0,1)};
 }
 function energyOf(cd,st){var ovu=st.avgC-14;
   if(cd<=st.avgP)return 2;
@@ -589,13 +532,14 @@ function energyOf(cd,st){var ovu=st.avgC-14;
   if(cd<=ovu+1)return cd===ovu?5:4.5;
   return Math.max(2.2,4.5-((cd-ovu-1)/13)*2.2);}
 function libidoToday(){var f=fmt(today()),v=null;
-  DB.intimacy.forEach(function(e){if(e.date===f&&(e.kind==='desire'||e.kind==='none')&&e.level)v=e.kind==='none'?1:e.level;});
-  return v;}
+  DB.intimacy.forEach(function(e){if(e.date===f&&(e.kind==='desire'||e.kind==='none')&&e.level)v=e.kind==='none'?1:e.level;});return v;}
 function has(f){return DB.plus.packs.indexOf('all')>=0||DB.plus.packs.indexOf(f)>=0;}
 function grant(f){if(DB.plus.packs.indexOf(f)<0){DB.plus.packs.push(f);save();}}
 function findPeriod(id){return DB.periods.filter(function(p){return p.id===id;})[0]||null;}
+function sortedPeriods(){return DB.periods.slice().sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;});}
+function lastPeriod(){var a=sortedPeriods();return a.length?a[a.length-1]:null;}
 
-/* ═══════════ КОЛЬЦО ═══════════ */
+/* ── кольцо ── */
 function ringSVG(size,stroke,prog,per){
   var r=(size-stroke)/2,c=2*Math.PI*r,off=c*(1-clamp(prog,0,1));
   return '<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+
@@ -608,10 +552,8 @@ function ringTarget(){
   var cs=getComputedStyle(hero);
   var avail=hero.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0);
   if(!(avail>0))return 0;
-  var s=DB.settings;
-  var vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight||800;
-  var byW=avail*(s.ringFit/100), byH=vh*0.44;
-  return Math.round(clamp(Math.min(byW,byH,s.ringCap),140,360));
+  var s=DB.settings,vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight||800;
+  return Math.round(clamp(Math.min(avail*(s.ringFit/100),vh*0.44,s.ringCap),140,360));
 }
 function layoutRing(animate){
   var box=document.querySelector('#t-today .ringbox');if(!box)return;
@@ -619,19 +561,15 @@ function layoutRing(animate){
   if(size===RING.size&&box.getAttribute('data-ready')==='1')return;
   RING.size=size;
   box.style.width=size+'px';box.style.height=size+'px';box.style.setProperty('--rs',size+'px');
-  var prog=parseFloat(box.getAttribute('data-prog')||'0');
-  var per=box.getAttribute('data-per')==='1';
+  var prog=parseFloat(box.getAttribute('data-prog')||'0'),per=box.getAttribute('data-per')==='1';
   var sw=clamp(Math.round(DB.settings.ringW*size/260),4,32);
   var holder=box.querySelector('.rsvg');if(!holder)return;
   holder.innerHTML=ringSVG(size,sw,prog,per);
   var fg=holder.querySelector('.rfg');
-  if(animate&&DB.settings.motion){
-    requestAnimationFrame(function(){requestAnimationFrame(function(){if(fg)fg.style.strokeDashoffset=fg.getAttribute('data-off');});});
-  }else if(fg){
-    fg.style.transition='none';fg.style.strokeDashoffset=fg.getAttribute('data-off');
-    requestAnimationFrame(function(){if(fg)fg.style.transition='';});
-  }
+  if(animate&&DB.settings.motion){requestAnimationFrame(function(){requestAnimationFrame(function(){if(fg)fg.style.strokeDashoffset=fg.getAttribute('data-off');});});}
+  else if(fg){fg.style.transition='none';fg.style.strokeDashoffset=fg.getAttribute('data-off');requestAnimationFrame(function(){if(fg)fg.style.transition='';});}
   box.setAttribute('data-ready','1');
+  var rs=$('#rsize');if(rs)rs.textContent=size+' px';
 }
 function scheduleRing(){if(RING.raf)return;RING.raf=requestAnimationFrame(function(){RING.raf=0;layoutRing(false);});}
 function watchRing(){
@@ -641,12 +579,13 @@ function watchRing(){
   try{RING.ro=new ResizeObserver(function(){scheduleRing();});RING.ro.observe(hero);}catch(e){}
 }
 function animRings(){requestAnimationFrame(function(){requestAnimationFrame(function(){
-  var l=document.querySelectorAll('.pring .rfg');for(var i=0;i<l.length;i++)l[i].style.strokeDashoffset=l[i].getAttribute('data-off');});});}
+  var l=document.querySelectorAll('.pring .rfg,.mini .rfg');
+  for(var i=0;i<l.length;i++)l[i].style.strokeDashoffset=l[i].getAttribute('data-off');});});}
 window.addEventListener('resize',scheduleRing);
 window.addEventListener('orientationchange',function(){setTimeout(scheduleRing,140);});
 if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',scheduleRing);
 
-/* ═══════════ ТОСТ / ШТОРКИ ═══════════ */
+/* ── тост и шторки ── */
 function toast(msg,act){
   var t=$('#toast');
   t.innerHTML='<span>'+esc(msg)+'</span>'+(act?'<button class="tact" data-a="undo">'+esc(act)+'</button>':'');
@@ -654,17 +593,21 @@ function toast(msg,act){
   t._x=setTimeout(function(){t.classList.remove('on');if(act)UI.undo=null;},act?6500:2400);
 }
 function openSheet(html){$('#sheet').innerHTML='<div class="handle"></div>'+html;$('#ov').classList.add('on');$('#sheet').scrollTop=0;syncBack();}
-function closeSheet(){$('#ov').classList.remove('on');UI.draft=null;UI.editId=null;UI.confirm=null;UI.endDraft=null;UI.perDraft=null;syncBack();}
+function closeSheet(){$('#ov').classList.remove('on');UI.draft=null;UI.editId=null;UI.confirm=null;UI.endDraft=null;UI.perDraft=null;UI.profile=null;UI.importData=null;syncBack();}
 function head(t){return '<div class="sh"><div class="st">'+t+'</div><button class="x" data-a="close">✕</button></div>';}
+function copyTxt(txt,msg){
+  var done=function(){toast(msg||'Скопировано 📋');haptic('ok');};
+  var fb=function(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(e){toast('Не удалось скопировать');}document.body.removeChild(ta);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(fb);else fb();
+}
 
-/* ═══════════ ЖУРНАЛ ═══════════ */
+/* ── записи журнала ── */
 function entries(){
-  var out=[],st=myStats();
-  DB.periods.forEach(function(p){
-    var L=pLen(p,DB.settings.periodLen);
+  var out=[];
+  DB.periods.forEach(function(p){var L=pLen(p,DB.settings.periodLen);
     out.push({id:'per_'+p.id,type:'period',date:p.start,ref:p.id,title:'Менструация',
-      sub:days(L)+(p.end?' · окончание отмечено':' · оценка'),level:0});
-  });
+      sub:days(L)+(p.end?' · окончание отмечено':' · оценка'),level:0});});
   Object.keys(DB.logs).forEach(function(d){var l=DB.logs[d],bits=[];
     if(l.flow)bits.push('💧'.repeat(l.flow));
     if(l.mood){var m=MOODS.filter(function(x){return x[0]===l.mood;})[0];if(m)bits.push(m[1]);}
@@ -705,43 +648,36 @@ function jrow(e){
    '<div class="jdate">'+fNice(parse(e.date))+'<div class="dots">'+dots+'</div></div></div>';
 }
 
-/* ═══════════ РЕНДЕР: СЕГОДНЯ ═══════════ */
+/* ── сегодня ── */
 function renderToday(){
   var st=myStats(),m=model(st),t=today(),h='';
   h+='<div class="greet">'+(DB.settings.name?'Привет, '+esc(DB.settings.name)+' 👋':'Привет 👋')+'</div><h1 class="title">'+fFull(t)+'</h1>';
   if(!m||m.future){
     h+='<div class="card hero"><div class="empty"><div class="e">🌱</div><div class="oh" style="font-size:1.1rem">Начнём отслеживать?</div>'+
       '<p class="muted" style="margin:8px 0 16px">Отметь первый день последней менструации — и появится персональный прогноз.</p>'+
-      '<button class="btn btn-p" data-a="peradd" data-d="'+fmt(t)+'">🩸 Менструация началась</button></div></div>';
+      '<button class="btn btn-p" data-a="peradd" data-d="'+fmt(t)+'">🩸 Менструация началась</button>'+
+      '<div style="height:9px"></div><button class="btn btn-g" data-a="profile">👤 Заполнить мои данные</button></div></div>';
     h+=quickCard();$('#t-today').innerHTML=h;return;
   }
   var ph=PH[m.phase]||PH.follicular,center,count,act='',prog=m.progress,per=false;
   if(m.inP&&m.span){
-    per=true;prog=clamp(m.span.day/m.span.len,0,1);
-    center='<div class="rc-l">Менструация</div><div class="rc-n">'+(diff(m.span.s,t)+1)+'</div><div class="rc-s">'+
-      (m.span.actual?'из '+m.span.len:'≈ из '+m.span.len)+'</div>';
-    count=m.span.actual
-      ?'Окончание отмечено: <b>'+fNice(m.span.e)+'</b>'
-      :'Идёт сейчас · обычно '+days(st.avgP);
-    act='<div class="heroact">'+
-      (m.span.actual
-        ?'<button class="btn btn-s" data-a="endopen" data-id="'+m.span.p.id+'">✏️ Изменить окончание</button>'
-        :'<button class="btn btn-p" data-a="endopen" data-id="'+m.span.p.id+'">🏁 Отметить окончание</button>')+
-      '</div>';
+    var dayN=diff(m.span.s,t)+1;per=true;prog=clamp(dayN/m.span.len,0,1);
+    center='<div class="rc-l">Менструация</div><div class="rc-n">'+dayN+'</div><div class="rc-s">'+(m.span.actual?'из '+m.span.len:'≈ из '+m.span.len)+'</div>';
+    count=m.span.actual?'Окончание отмечено: <b>'+fNice(m.span.e)+'</b>':'Идёт сейчас · обычно '+days(st.avgP);
+    act='<div class="heroact">'+(m.span.actual
+      ?'<button class="btn btn-s" data-a="endopen" data-id="'+m.span.p.id+'">✏️ Изменить окончание</button>'
+      :'<button class="btn btn-p" data-a="endopen" data-id="'+m.span.p.id+'">🏁 Отметить окончание</button>')+'</div>';
   } else if(m.late>0){
     center='<div class="rc-l">Задержка</div><div class="rc-n">'+m.late+'</div><div class="rc-s">'+plural(m.late,'день','дня','дней')+'</div>';
     count='Ожидалось <b>'+fNice(m.next)+'</b>';
   } else {
     center='<div class="rc-l">День цикла</div><div class="rc-n">'+m.cd+'</div><div class="rc-s">из ~'+st.avgC+'</div>';
-    count=m.until===0?'Менструация ожидается <b>сегодня</b>'
-      :'Менструация через <b>'+days(m.until)+'</b> · '+fNice(m.next);
-    if(m.cur&&!m.cur.actual&&m.cd<=st.avgP+3){
+    count=m.until===0?'Менструация ожидается <b>сегодня</b>':'Менструация через <b>'+days(m.until)+'</b> · '+fNice(m.next);
+    if(m.cur&&!m.cur.actual&&m.cd<=st.avgP+3)
       act='<div class="heroact"><button class="btn btn-s" data-a="endopen" data-id="'+m.cur.p.id+'">🏁 Отметить окончание менструации</button></div>';
-    }
   }
   h+='<div class="card hero glass"><div class="ringbox'+(per?' isper':'')+'" data-a="well" data-d="'+fmt(t)+'"'+
-     ' data-prog="'+prog+'" data-per="'+(per?'1':'0')+'"><div class="rsvg"></div>'+
-     '<div class="rc">'+center+'</div></div>'+
+     ' data-prog="'+prog+'" data-per="'+(per?'1':'0')+'"><div class="rsvg"></div><div class="rc">'+center+'</div></div>'+
      '<div class="pchip" style="background:color-mix(in srgb,'+ph.c+' 20%,var(--surf));color:'+ph.c+'">'+ph.i+' '+ph.n+'</div>'+
      '<div class="cd">'+count+'</div>'+act+'</div>';
   h+=quickCard();
@@ -763,8 +699,7 @@ function renderToday(){
      '<div class="sec">'+ph.i+' Совет дня</div><p style="font-weight:700;font-size:.88rem;line-height:1.5">'+esc(tip)+'</p>'+
      '<p class="tiny" style="margin-top:8px">Нажми, чтобы узнать о фазе больше →</p></div>';
   if(UI.channel&&!DB.channelHidden)h+=channelCard();
-  $('#t-today').innerHTML=h;
-  RING.size=0;layoutRing(true);watchRing();
+  $('#t-today').innerHTML=h;RING.size=0;layoutRing(true);watchRing();
 }
 function quickCard(){
   var f=fmt(today());
@@ -772,8 +707,7 @@ function quickCard(){
    '<button data-a="int" data-kind="sex" data-d="'+f+'"><i>💞</i>Секс</button>'+
    '<button data-a="int" data-kind="desire" data-d="'+f+'"><i>🔥</i>Желание</button>'+
    '<button data-a="int" data-kind="solo" data-d="'+f+'"><i>🌙</i>Соло</button>'+
-   '<button data-a="well" data-d="'+f+'"><i>📝</i>Самочувствие</button>'+
-   '</div></div>';
+   '<button data-a="well" data-d="'+f+'"><i>📝</i>Самочувствие</button></div></div>';
 }
 function channelCard(){
   return '<div class="card" style="display:flex;align-items:center;gap:11px;background:linear-gradient(110deg,var(--accSoft),var(--surf))">'+
@@ -782,7 +716,7 @@ function channelCard(){
    '<button class="btn btn-p btn-sm" data-a="channel">Открыть</button></div>';
 }
 
-/* ═══════════ РЕНДЕР: КАЛЕНДАРЬ ═══════════ */
+/* ── календарь ── */
 function renderCal(){
   var st=myStats(),t=today(),y=UI.calY,mo=UI.calM,first=new Date(y,mo,1),last=new Date(y,mo+1,0),shift=(first.getDay()+6)%7;
   var preds=predStarts(st,10),imap={};
@@ -813,14 +747,14 @@ function renderCal(){
      '<span><i class="lg" style="background:var(--ovu);border-radius:50%"></i>овуляция</span>'+
      '<span><i class="lg" style="background:var(--int);border-radius:50%"></i>близость</span>'+
      '<span><i class="lg" style="background:var(--well);border-radius:50%"></i>самочувствие</span></div>'+
-     '<p class="tiny" style="margin-top:10px">Белая обводка внутри дня — отмеченное окончание менструации. Нажми на день, чтобы отметить начало или окончание.</p></div>';
+     '<p class="tiny" style="margin-top:10px">Белая обводка внутри дня — отмеченное окончание менструации.</p></div>';
   h+='<div class="card"><div class="sec">Отметить сегодня</div><div class="kinds">'+
      KORDER.map(function(k){return '<button class="kind" data-a="int" data-kind="'+k+'" data-d="'+fmt(t)+'"><i>'+KINDS[k].i+'</i>'+KINDS[k].n+'</button>';}).join('')+
      '</div></div>';
   $('#t-cal').innerHTML=h;
 }
 
-/* ═══════════ РЕНДЕР: ЖУРНАЛ ═══════════ */
+/* ── журнал ── */
 function renderJournal(){
   var h='<div class="card"><div class="sec">📓 Журнал<span class="cnt" id="jcount"></span></div>'+
    '<div class="search">🔍<input id="jq" placeholder="Поиск по записям и заметкам…" value="'+esc(UI.q)+'" data-in="q">'+
@@ -856,7 +790,7 @@ function updateList(){
   el.innerHTML=arr.slice(0,200).map(jrow).join('');
 }
 
-/* ═══════════ РЕНДЕР: ПАРТНЁР ═══════════ */
+/* ── партнёр ── */
 function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}
 function shareLink(){
@@ -865,98 +799,6 @@ function shareLink(){
     s:last.map(function(x){return x.start;}),L:last.map(function(x){return pLen(x,DB.settings.periodLen);})};
   if(DB.settings.shareLibido){var l=libidoToday();if(l)p.l=l;}
   return location.origin+location.pathname+'#p='+enc(p);
-}
-function copyTxt(txt,msg){
-  var done=function(){toast(msg||'Скопировано 📋');haptic('ok');};
-  var fb=function(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
-    try{document.execCommand('copy');done();}catch(e){toast('Не удалось скопировать');}document.body.removeChild(ta);};
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(fb);else fb();
-}
-function doDownload(data){
-  // Попытка 1: navigator.share с файлом (iOS Safari, Android Chrome)
-  try{
-    var file=new File([data],'bloom-data.json',{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:'Bloom export',text:'Мои данные цикла'}).then(function(){
-        toast('Файл отправлен 📥');haptic('ok');
-      }).catch(function(e){
-        if(e&&e.name!=='AbortError')doShareText(data);
-      });
-      return;
-    }
-  }catch(e){}
-  
-  // Попытка 2: navigator.share с текстом (работает почти везде)
-  doShareText(data);
-}
-
-function doShareText(data){
-  try{
-    if(navigator.share){
-      navigator.share({title:'Bloom export',text:data}).then(function(){
-        toast('Текст отправлен 📋');haptic('ok');
-      }).catch(function(e){
-        if(e&&e.name!=='AbortError')doCopyFallback(data);
-      });
-      return;
-    }
-  }catch(e){}
-  
-  // Попытка 3: копирование в буфер
-  doCopyFallback(data);
-}
-
-function doCopyFallback(data){
-  copyTxt(data,'JSON скопирован 📋 Вставь в заметки и сохрани как bloom-data.json');
-}
-
-function openExport(){
-  var data=JSON.stringify(DB,null,2),size=(new Blob([data]).size/1024).toFixed(1)+' KB';
-  var h=head('📥 Экспорт данных');
-  h+='<p class="muted" style="margin-bottom:13px">Полная копия записей: циклы, самочувствие, близость, заметки. Размер: <b>'+size+'</b>. На другом устройстве загрузи через импорт.</p>';
-  h+='<button class="btn btn-p" data-a="sharefile">📤 Поделиться (рекомендуется)</button>';
-  h+='<div style="height:9px"></div>';
-  h+='<button class="btn btn-s" data-a="copyfile">📋 Скопировать текст</button>';
-  h+='<p class="tiny" style="margin-top:12px">На телефоне «Поделиться» откроет системное меню — выбери «Сохранить в Файлы» или отправь себе в Telegram. Если не работает — «Скопировать текст» и вставь в заметки.</p>';
-  openSheet(h);
-}
-function openImport(){
-  var h=head('📤 Импорт данных');
-  h+='<p class="muted" style="margin-bottom:13px">Загрузи файл <b>bloom-data.json</b>, который ты ранее экспортировал. <b>Все текущие данные будут заменены.</b></p>';
-  h+='<button class="btn btn-p" data-a="choosefile">📁 Выбрать файл</button>';
-  h+='<p class="tiny" style="margin-top:12px">После импорта приложение перезагрузится с новыми данными.</p>';
-  openSheet(h);
-}
-function importData(file){
-  var reader=new FileReader();
-  reader.onload=function(e){
-    try{
-      var data=JSON.parse(e.target.result);
-      // Валидация структуры
-      if(!data.periods||!Array.isArray(data.periods))throw new Error('Неверная структура: нет periods');
-      if(!data.logs||typeof data.logs!=='object')throw new Error('Неверная структура: нет logs');
-      if(!data.intimacy||!Array.isArray(data.intimacy))throw new Error('Неверная структура: нет intimacy');
-      
-      // Подтверждение
-      if(!confirm('Заменить все текущие данные импортированными? Это действие нельзя отменить.'))return;
-      
-      // Импорт
-      DB=data;
-      save();
-      toast('Данные импортированы ✅');
-      haptic('ok');
-      closeSheet();
-      setTab('today');
-    }catch(err){
-      toast('Ошибка импорта: '+err.message);
-      haptic('err');
-    }
-  };
-  reader.onerror=function(){
-    toast('Не удалось прочитать файл');
-    haptic('err');
-  };
-  reader.readAsText(file);
 }
 function addPartner(raw,silent){
   try{
@@ -981,14 +823,13 @@ function renderPartner(){
    '<p class="muted">Отправь её партнёру — он увидит фазу цикла и советы, как тебя поддержать.</p>'+
    '<div class="code">'+esc(DB.code)+'</div>'+
    '<div class="row"><button class="btn btn-s" data-a="pcopy">📋 Скопировать</button><button class="btn btn-p" data-a="pshare">💬 Отправить</button></div>'+
-   '<div class="lock">🔒<div class="tiny"><b>Интимные записи не передаются никогда.</b> В ссылке только даты цикла, длительность и фаза. Симптомы, заметки, секс и желание остаются на устройстве.</div></div>'+
+   '<div class="lock">🔒<div class="tiny"><b>Интимные записи не передаются никогда.</b> В ссылке только даты цикла, длительность и фаза.</div></div>'+
    '<div class="sw" style="margin-top:6px"><div><div class="t">Показывать уровень желания</div><div class="s">Только сегодняшнее значение 1–5, без истории</div></div>'+
    '<button class="toggle'+(DB.settings.shareLibido?' on':'')+'" data-a="tglibido"></button></div></div>';
   h+='<div class="card"><div class="sec">➕ Подключить партнёра</div><input class="input" id="pin" placeholder="Вставь код-ссылку партнёра…">'+
    '<div style="height:9px"></div><button class="btn btn-s" data-a="padd">Подключить</button></div>';
   h+='<div class="card"><div class="sec">🌍 Язык советов</div><div class="chips">'+
-   [['ru','🇷🇺 Русский'],['en','🇬🇧 English'],['uk','🇺🇦 Українська']].map(function(l){
-     return '<button class="chip'+(DB.settings.tipsLang===l[0]?' on':'')+'" data-a="tlang" data-l="'+l[0]+'">'+l[1]+'</button>';}).join('')+'</div></div>';
+   LANGS.map(function(l){return '<button class="chip'+(DB.settings.tipsLang===l[0]?' on':'')+'" data-a="tlang" data-l="'+l[0]+'">'+l[1]+'</button>';}).join('')+'</div></div>';
   if(!DB.partners.length){
     h+='<div class="card"><div class="empty"><div class="e">💞</div><p class="muted">Пока никого нет. Подключи партнёра — и он будет знать, когда нужна забота, а когда приключения.</p></div></div>';
   } else {
@@ -1010,7 +851,7 @@ function renderPartner(){
   $('#t-partner').innerHTML=h;animRings();
 }
 
-/* ═══════════ РЕНДЕР: ЕЩЁ ═══════════ */
+/* ── ещё ── */
 function slider(k,label,val,min,max,unit){
   return '<div class="ctl"><div class="lab">'+label+'<b id="v_'+k+'">'+val+unit+'</b></div>'+
    '<input type="range" min="'+min+'" max="'+max+'" value="'+val+'" data-in="'+k+'"></div>';
@@ -1020,13 +861,28 @@ function packBtn(p){
   var attrs=own?'':' data-a="buy" data-pack="'+p.id+'"';
   var cls='bp'+(own?' owned':'')+(p.best?' best':'');
   var price=own?'✓ Куплено':(UI.busy===p.id?'<span class="spin"></span>':p.s+' ⭐');
-  return '<button class="'+cls+'"'+attrs+'>'+
-    (p.best&&!own?'<span class="badge">ВЫГОДНО</span>':'')+
+  return '<button class="'+cls+'"'+attrs+'>'+(p.best&&!own?'<span class="badge">ВЫГОДНО</span>':'')+
     '<span class="bpi">'+p.e+'</span><span class="bpt"><b>'+p.t+'</b><i>'+p.d+'</i></span>'+
     '<span class="bpp">'+price+'</span></button>';
 }
+function profileCard(){
+  var s=DB.settings,st=myStats(),lp=lastPeriod();
+  var initial=(s.name||'B').trim().charAt(0).toUpperCase();
+  var h='<div class="card"><div class="sec">👤 Мои данные<span class="cnt">основа прогноза</span></div>'+
+   '<div class="profile"><div class="pav">'+esc(initial)+'</div>'+
+   '<div style="min-width:0;flex:1"><div class="pname">'+esc(s.name||'Имя не указано')+'</div>'+
+   '<div class="pmeta">Последнее начало: '+(lp?fFull(parse(lp.start)):'не отмечено')+'</div></div>'+
+   '<button class="ib" data-a="profile" title="Изменить">✏️</button></div>'+
+   '<div class="pfacts"><span class="pf">Цикл <b>'+st.avgC+' дн</b> '+(s.cycleMode==='manual'?'· вручную':'· по истории')+'</span>'+
+   '<span class="pf">Менструация <b>'+st.avgP+' дн</b> '+(s.periodMode==='manual'?'· вручную':'· авто')+'</span>'+
+   '<span class="pf">Советы <b>'+(LANGS.filter(function(l){return l[0]===s.tipsLang;})[0]||LANGS[0])[1].split(' ')[1]+'</b></span></div>'+
+   '<div style="height:11px"></div><button class="btn btn-p" data-a="profile">⚙️ Изменить имя, цикл и даты</button>'+
+   '<div style="height:9px"></div><div class="row"><button class="btn btn-g btn-sm" data-a="reonboard">↻ Пройти настройку заново</button>'+
+   '<button class="btn btn-s btn-sm" data-a="pfdefaults">Значения по умолчанию</button></div></div>';
+  return h;
+}
 function renderMore(){
-  var st=myStats(),m=model(st),h='';
+  var st=myStats(),m=model(st),h=profileCard();
   if(!st.starts.length){
     h+='<div class="card"><div class="empty"><div class="e">📊</div><p class="muted">Отметь хотя бы одну менструацию — появится статистика.</p></div></div>';
   } else {
@@ -1035,10 +891,8 @@ function renderMore(){
       '<div class="stat"><b>'+st.avgP+'</b><span>дней менструация</span></div>'+
       '<div class="stat"><b style="font-size:.86rem;padding:6px 0">'+(spread===null?'—':(spread<=4?'Стабильный':'Варьируется'))+'</b><span>ритм</span></div></div>';
     h+='<div class="card"><div class="sec">🩸 Длительность менструации</div>';
-    st.list.slice(-6).forEach(function(p){
-      var L=pLen(p,DB.settings.periodLen);
-      h+='<div class="prow"><b>'+fNice(parse(p.start))+'</b><span>'+days(L)+' · '+(p.end?'✓ точно '+fNice(parse(p.end)):'оценка')+'</span></div>';
-    });
+    st.list.slice(-6).forEach(function(p){var L=pLen(p,DB.settings.periodLen);
+      h+='<div class="prow"><b>'+fNice(parse(p.start))+'</b><span>'+days(L)+' · '+(p.end?'✓ точно '+fNice(parse(p.end)):'оценка')+'</span></div>';});
     h+='<p class="tiny" style="margin-top:10px">Подтверждено окончаний: '+st.confirmed+' из '+st.list.length+'. Средняя длительность считается по подтверждённым циклам.</p></div>';
     if(st.gaps.length){
       var g=st.gaps.slice(-6),mx=Math.max.apply(null,g.concat([30]));
@@ -1051,16 +905,14 @@ function renderMore(){
     DB.intimacy.forEach(function(e){
       if(!e.level)return;if(['desire','sex','solo','none'].indexOf(e.kind)<0)return;
       var p=phaseAt(parse(e.date),st);if(!p)return;if(p==='ovulation')p='fertile';
-      if(acc[p])acc[p].push(e.kind==='none'?1:e.level);
-    });
+      if(acc[p])acc[p].push(e.kind==='none'?1:e.level);});
     h+='<div class="card"><div class="sec">🔥 Желание по фазам</div>';
     var any=false;
     [['menstrual','🌸 Менструация','var(--per)'],['follicular','🌱 Фолликулярная','var(--touch)'],['fertile','💫 Фертильное окно','var(--fer)'],['luteal','🍂 Лютеиновая','var(--well)']].forEach(function(r){
       var a=acc[r[0]];if(a.length)any=true;
       var avg=a.length?a.reduce(function(x,y){return x+y;},0)/a.length:0;
       h+='<div class="hbar"><div class="top"><span>'+r[1]+'</span><b>'+(a.length?avg.toFixed(1)+'/5 · '+a.length:'нет данных')+'</b></div>'+
-        '<div class="track"><div class="fill" style="width:'+(avg/5*100)+'%;background:'+r[2]+'"></div></div></div>';
-    });
+        '<div class="track"><div class="fill" style="width:'+(avg/5*100)+'%;background:'+r[2]+'"></div></div></div>';});
     h+='<p class="tiny">'+(any?'Средний уровень желания и близости по фазам твоего цикла':'Отмечай желание и близость — здесь появится твой личный ритм')+'</p></div>';
     var imap={};DB.intimacy.forEach(function(e){(imap[e.date]=imap[e.date]||[]).push(e.kind);});
     h+='<div class="card"><div class="sec">💞 Близость · 30 дней</div><div class="heat">';
@@ -1093,7 +945,7 @@ function renderMore(){
   }
   var s=DB.settings;
   h+='<div class="card"><div class="sec">🎨 Оформление</div>'+
-   '<div class="live"><div class="mini" id="livemin">'+ringSVG(44,5,0.62,false)+'</div>'+
+   '<div class="live"><div class="mini">'+ringSVG(44,5,0.62,false)+'</div>'+
    '<div class="tiny">Кольцо подстраивается под ширину окна в реальном времени. Сейчас: <b id="rsize">'+(RING.size||'—')+' px</b></div></div>'+
    '<div class="ctl"><div class="lab">Тема</div><div class="themes">'+THEMES.map(function(t){
      return '<button class="th'+(s.theme===t[0]?' on':'')+'" data-a="theme" data-v="'+t[0]+'"><i style="background:linear-gradient(120deg,'+t[2]+','+t[3]+')"></i>'+t[1]+'</button>';}).join('')+'</div></div>'+
@@ -1112,22 +964,110 @@ function renderMore(){
    '<button class="btn btn-s btn-sm" data-a="lookrand">🎲 Случайная тема</button></div></div>';
   h+='<div class="card"><div class="sec">👑 Bloom Plus</div>'+
    (DB.plus.packs.length?'<p class="muted" style="margin-bottom:10px">Активно: '+DB.plus.packs.map(function(p){var c=CATALOG.filter(function(x){return x.id===p;})[0];return c?c.e+' '+c.t:p;}).join(', ')+'</p>':'')+
-   CATALOG.map(packBtn).join('')+
-   '<button class="btn btn-g btn-sm" data-a="restore">↻ Восстановить покупки</button></div>';
+   CATALOG.map(packBtn).join('')+'<button class="btn btn-g btn-sm" data-a="restore">↻ Восстановить покупки</button></div>';
   if(UI.channel)h+=channelCard();
   h+='<div class="card"><div class="sec">🔒 Данные и приватность</div>'+
    '<div class="prow"><b>Записей цикла</b><span>'+DB.periods.length+'</span></div>'+
    '<div class="prow"><b>Отмечено окончаний</b><span>'+DB.periods.filter(function(p){return p.end;}).length+'</span></div>'+
    '<div class="prow"><b>Дней самочувствия</b><span>'+Object.keys(DB.logs).length+'</span></div>'+
    '<div class="prow"><b>Интимных записей</b><span>'+DB.intimacy.length+' · на устройстве</span></div>'+
-   '<div style="height:11px"></div><div class="row"><button class="btn btn-s btn-sm" data-a="export">📥 Экспорт</button><button class="btn btn-s btn-sm" data-a="import">📤 Импорт</button></div><div style="height:9px"></div><button class="btn btn-g btn-sm" data-a="privacy">Приватность</button>'+
+   '<div style="height:11px"></div><div class="row"><button class="btn btn-s btn-sm" data-a="export">📥 Экспорт</button>'+
+   '<button class="btn btn-s btn-sm" data-a="import">📤 Импорт</button></div>'+
+   '<div style="height:9px"></div><button class="btn btn-g btn-sm" data-a="privacy">Приватность</button>'+
    '<div style="height:9px"></div><button class="btn btn-d btn-sm" data-a="reset">🗑 Сбросить все данные</button></div>';
-  h+='<div class="card"><p class="tiny">Bloom v3 · цикл и близость<br>Данные хранятся только на твоём устройстве. Прогнозы справочные и не заменяют консультацию врача.</p></div>';
-  $('#t-more').innerHTML=h;
-  var lm=$('#livemin');if(lm){var fg=lm.querySelector('.rfg');if(fg)requestAnimationFrame(function(){fg.style.strokeDashoffset=fg.getAttribute('data-off');});}
+  h+='<div class="card"><p class="tiny">Bloom v3.1 · цикл и близость<br>Данные хранятся только на твоём устройстве. Прогнозы справочные и не заменяют консультацию врача.</p></div>';
+  $('#t-more').innerHTML=h;animRings();
 }
 
-/* ═══════════ ШТОРКИ: ДЕНЬ / МЕНСТРУАЦИЯ ═══════════ */
+/* ── профиль: редактирование данных первого входа ── */
+function openProfile(){
+  var s=DB.settings,lp=lastPeriod();
+  UI.profile={name:s.name||'',cycleLen:s.cycleLen,periodLen:s.periodLen,
+    cycleMode:s.cycleMode,periodMode:s.periodMode,tipsLang:s.tipsLang,shareLibido:s.shareLibido,
+    lastStart:lp?lp.start:fmt(today()),periodId:lp?lp.id:null};
+  drawProfile();
+}
+function profilePreview(){
+  var d=UI.profile,tmp=sortedPeriods().map(function(p){return {id:p.id,start:p.start,len:p.len,end:p.end};});
+  if(tmp.length){
+    var last=tmp[tmp.length-1],delta=diff(parse(last.start),parse(d.lastStart));
+    last.start=d.lastStart;
+    if(last.end){var ne=addD(parse(last.end),delta);last.end=ne>=parse(d.lastStart)?fmt(ne):null;}
+    last.len=d.periodLen;
+  } else tmp=[{id:'new',start:d.lastStart,len:d.periodLen,end:null}];
+  var st=applyModes(statsOf(tmp,d.cycleLen,d.periodLen),d);
+  return {st:st,m:model(st)};
+}
+function drawProfile(){
+  var d=UI.profile;if(!d)return;
+  var pv=profilePreview(),st=pv.st,m=pv.m;
+  var h=head('👤 Мои данные');
+  h+='<p class="muted" style="margin:-4px 0 13px">Те же данные, что при первом входе. Меняй в любой момент — прогноз пересчитается сразу.</p>';
+  h+='<div class="pvcard"><div class="big2"><b>'+(m&&!m.future?m.cd:'—')+'</b><span>день цикла сейчас</span></div>'+
+     '<div class="pvrow"><b>Следующая менструация</b><span>'+(m&&m.next?fFull(m.next):'—')+'</span></div>'+
+     '<div class="pvrow"><b>Овуляция примерно</b><span>'+(m&&m.ovu?fNice(m.ovu):'—')+'</span></div>'+
+     '<div class="pvrow"><b>Средний цикл в расчёте</b><span>'+st.avgC+' дн · менструация '+st.avgP+' дн</span></div></div>';
+  h+='<div class="fg"><div class="fl">Имя</div><input class="input" data-in="pfname" value="'+esc(d.name)+'" placeholder="Как к тебе обращаться" maxlength="20"></div>';
+  h+='<div class="fg"><div class="fl">Первый день последней менструации</div>'+
+     '<input class="input" type="date" data-in="pfdate" value="'+d.lastStart+'" max="'+fmt(today())+'">'+
+     '<div class="chips" style="margin-top:8px">'+
+     '<button class="chip" data-a="pfquick" data-v="'+fmt(today())+'">Сегодня</button>'+
+     '<button class="chip" data-a="pfquick" data-v="'+fmt(addD(today(),-7))+'">Неделю назад</button>'+
+     '<button class="chip" data-a="pfquick" data-v="'+fmt(addD(today(),-14))+'">2 недели назад</button>'+
+     '<button class="chip" data-a="pfquick" data-v="'+fmt(addD(today(),-28))+'">Месяц назад</button></div></div>';
+  h+='<div class="fg"><div class="lab" style="display:flex;justify-content:space-between;font-size:.68rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin-bottom:8px">Длина цикла<b style="color:var(--accInk)">'+d.cycleLen+' дн</b></div>'+
+     '<div class="stepper"><button data-a="pfstep" data-k="cycleLen" data-v="-1">−</button>'+
+     '<div style="text-align:center"><b>'+d.cycleLen+'</b><br><span>дней</span></div>'+
+     '<button data-a="pfstep" data-k="cycleLen" data-v="1">+</button></div>'+
+     '<input type="range" min="21" max="45" value="'+d.cycleLen+'" data-in="pfcycle" style="margin-top:8px">'+
+     '<div class="seg" style="margin-top:8px">'+
+     '<button class="chip'+(d.cycleMode==='auto'?' on':'')+'" data-a="pfmode" data-k="cycleMode" data-v="auto">По истории</button>'+
+     '<button class="chip'+(d.cycleMode==='manual'?' on':'')+'" data-a="pfmode" data-k="cycleMode" data-v="manual">Всегда '+d.cycleLen+'</button></div>'+
+     '<p class="tiny" style="margin-top:7px">'+(d.cycleMode==='auto'?'Считается по реальным промежуткам между отметками. Значение выше — запасной вариант.':'Твоё значение важнее истории: прогноз всегда строится по '+d.cycleLen+' дням.')+'</p></div>';
+  h+='<div class="fg"><div class="lab" style="display:flex;justify-content:space-between;font-size:.68rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin-bottom:8px">Длительность менструации<b style="color:var(--accInk)">'+d.periodLen+' дн</b></div>'+
+     '<div class="stepper"><button data-a="pfstep" data-k="periodLen" data-v="-1">−</button>'+
+     '<div style="text-align:center"><b>'+d.periodLen+'</b><br><span>дней</span></div>'+
+     '<button data-a="pfstep" data-k="periodLen" data-v="1">+</button></div>'+
+     '<input type="range" min="2" max="10" value="'+d.periodLen+'" data-in="pfperiod" style="margin-top:8px">'+
+     '<div class="seg" style="margin-top:8px">'+
+     '<button class="chip'+(d.periodMode==='auto'?' on':'')+'" data-a="pfmode" data-k="periodMode" data-v="auto">Авто</button>'+
+     '<button class="chip'+(d.periodMode==='manual'?' on':'')+'" data-a="pfmode" data-k="periodMode" data-v="manual">Всегда '+d.periodLen+'</button></div>'+
+     '<p class="tiny" style="margin-top:7px">Отмеченные окончания менструации всегда точнее любой настройки.</p></div>';
+  h+='<div class="fg"><div class="fl">Язык советов партнёру</div><div class="chips">'+
+     LANGS.map(function(l){return '<button class="chip'+(d.tipsLang===l[0]?' on':'')+'" data-a="pflang" data-v="'+l[0]+'">'+l[1]+'</button>';}).join('')+'</div></div>';
+  h+='<div class="sw" style="margin-bottom:14px"><div><div class="t">Показывать желание партнёру</div><div class="s">Только сегодняшнее число 1–5, без истории</div></div>'+
+     '<button class="toggle'+(d.shareLibido?' on':'')+'" data-a="pfshare"></button></div>';
+  h+='<button class="btn btn-p" data-a="pfsave">Сохранить ✓</button>';
+  h+='<div style="height:9px"></div><div class="row tight"><button class="btn btn-g" data-a="pfdefaults">По умолчанию</button>'+
+     '<button class="btn btn-s" data-a="close">Отмена</button></div>';
+  openSheet(h);
+}
+function applyProfile(d){
+  var snap={settings:clone(DB.settings),periods:clone(DB.periods)};
+  var s=DB.settings;
+  s.name=(d.name||'').trim().slice(0,20);
+  s.cycleLen=clamp(+d.cycleLen||28,21,45);
+  s.periodLen=clamp(+d.periodLen||5,2,10);
+  s.cycleMode=d.cycleMode==='manual'?'manual':'auto';
+  s.periodMode=d.periodMode==='manual'?'manual':'auto';
+  s.tipsLang=CARE[d.tipsLang]?d.tipsLang:'ru';
+  s.shareLibido=!!d.shareLibido;
+  var lp=lastPeriod();
+  if(lp){
+    var delta=diff(parse(lp.start),parse(d.lastStart));
+    lp.start=d.lastStart;
+    if(lp.end){var ne=addD(parse(lp.end),delta);lp.end=ne>=parse(d.lastStart)?fmt(ne):null;}
+    lp.len=lp.end?diff(parse(lp.start),parse(lp.end))+1:s.periodLen;
+  } else {
+    DB.periods.push({id:uid(),start:d.lastStart,len:s.periodLen,end:null});
+  }
+  DB.demo=false;DB.onboarded=true;
+  save();applyLook();closeSheet();renderAll();
+  UI.undo=function(){DB.settings=snap.settings;DB.periods=snap.periods;save();applyLook();renderAll();};
+  toast('Данные обновлены 🌸','Отменить');haptic('ok');
+}
+
+/* ── шторки дня и менструации ── */
 function openDay(ds){
   UI.selDate=ds;
   var dt=parse(ds),st=myStats(),ph=phaseAt(dt,st),P=ph?PH[ph]:null,b=baseAt(dt,st),cd=b?diff(b,dt)+1:null;
@@ -1153,26 +1093,23 @@ function openDay(ds){
 }
 function openEnd(id){
   var p=findPeriod(id);if(!p){toast('Запись не найдена');return;}
-  var maxD=fmt(today()),def=p.end||fmt(today());
+  var def=p.end||fmt(today());
   if(parse(def)<parse(p.start))def=p.start;
-  UI.endDraft={id:id,date:def};
-  drawEnd();
+  UI.endDraft={id:id,date:def};drawEnd();
 }
 function drawEnd(){
   var d=UI.endDraft,p=findPeriod(d.id);if(!p)return;
   var s=parse(p.start),e=parse(d.date),L=diff(s,e)+1,ok=L>=1&&L<=15;
   var h=head('🏁 Окончание менструации');
-  h+='<p class="muted" style="margin:-4px 0 13px">Начало: <b>'+fFull(s)+'</b>. Отметь последний день кровотечения — длительность станет точной, а не средней.</p>';
-  h+='<div class="big"><b>'+(ok?L:'—')+'</b><span>'+(ok?days(L)+' менструации':'выбери день не раньше начала')+'<br>'+
-     (ok?'с '+fNice(s)+' по '+fNice(e):'максимум 15 дней')+'</span></div>';
+  h+='<p class="muted" style="margin:-4px 0 13px">Начало: <b>'+fFull(s)+'</b>. Отметь последний день кровотечения — длительность станет точной.</p>';
+  h+='<div class="big"><b>'+(ok?L:'—')+'</b><span>'+(ok?days(L)+' менструации':'выбери день не раньше начала')+'<br>'+(ok?'с '+fNice(s)+' по '+fNice(e):'максимум 15 дней')+'</span></div>';
   h+='<div class="fg"><div class="fl">Последний день</div><input class="input" type="date" value="'+d.date+'" min="'+p.start+'" max="'+fmt(today())+'" data-in="enddate"></div>';
   h+='<div class="fg"><div class="chips">'+
     '<button class="chip" data-a="endquick" data-v="'+fmt(today())+'">Сегодня</button>'+
     '<button class="chip" data-a="endquick" data-v="'+fmt(addD(today(),-1))+'">Вчера</button>'+
     '<button class="chip" data-a="endquick" data-v="'+fmt(addD(s,3))+'">4-й день</button>'+
     '<button class="chip" data-a="endquick" data-v="'+fmt(addD(s,4))+'">5-й день</button>'+
-    '<button class="chip" data-a="endquick" data-v="'+fmt(addD(s,6))+'">7-й день</button>'+
-    '</div></div>';
+    '<button class="chip" data-a="endquick" data-v="'+fmt(addD(s,6))+'">7-й день</button></div></div>';
   if(ok&&L>10)h+='<div class="lock" style="background:color-mix(in srgb,var(--warn) 14%,var(--surf2));border-color:color-mix(in srgb,var(--warn) 34%,var(--line))">⚠️<div class="tiny">Дольше 10 дней — повод показаться гинекологу и проверить ферритин.</div></div><div style="height:14px"></div>';
   h+='<button class="btn btn-p" data-a="endsave">Сохранить окончание ✓</button>';
   if(p.end)h+='<div style="height:9px"></div><button class="btn btn-g" data-a="endclear" data-id="'+p.id+'">Менструация ещё идёт</button>';
@@ -1180,8 +1117,7 @@ function drawEnd(){
 }
 function openPeriodEdit(id){
   var p=findPeriod(id);if(!p){toast('Запись не найдена');return;}
-  UI.perDraft={id:id,start:p.start,end:p.end||''};
-  drawPerEdit();
+  UI.perDraft={id:id,start:p.start,end:p.end||''};drawPerEdit();
 }
 function drawPerEdit(){
   var d=UI.perDraft,p=findPeriod(d.id);if(!p)return;
@@ -1213,7 +1149,7 @@ function openWell(ds){
 function openInt(kind,ds,editId){
   var ex=editId?DB.intimacy.filter(function(e){return e.id===editId;})[0]:null;
   UI.editId=editId||null;UI.selDate=ds||(ex?ex.date:fmt(today()));
-  UI.draft=ex?JSON.parse(JSON.stringify(ex)):{kind:kind||'desire',date:UI.selDate,level:3,note:'',mood:'',
+  UI.draft=ex?clone(ex):{kind:kind||'desire',date:UI.selDate,level:3,note:'',mood:'',
     protection:'condom',orgasm:'0',initiator:'both',desireType:'spont',touchKind:'hug',painKind:'entry'};
   if(kind&&!ex)UI.draft.kind=kind;
   drawInt();
@@ -1245,7 +1181,7 @@ function drawInt(){
   if(d.kind==='touch')h+=segField('Формат',TKEY,'touchKind',d.touchKind);
   if(d.kind==='pain'){
     h+=segField('Где',PKEY,'painKind',d.painKind);
-    h+='<div class="lock" style="background:color-mix(in srgb,var(--pain) 12%,var(--surf2));border-color:color-mix(in srgb,var(--pain) 32%,var(--line))">⚠️<div class="tiny">Боль при близости — не то, что нужно терпеть. Если повторяется, покажись гинекологу: это частая и решаемая проблема.</div></div><div style="height:14px"></div>';
+    h+='<div class="lock" style="background:color-mix(in srgb,var(--pain) 12%,var(--surf2));border-color:color-mix(in srgb,var(--pain) 32%,var(--line))">⚠️<div class="tiny">Боль при близости — не то, что нужно терпеть. Если повторяется, покажись гинекологу.</div></div><div style="height:14px"></div>';
   }
   if(d.kind!=='pain'&&d.kind!=='none'){
     h+='<div class="fg"><div class="fl">Настроение после</div><div class="seg">'+MOODS.map(function(m){
@@ -1328,9 +1264,10 @@ function openConfirm(kind,id){
   var txt={reset:['🗑 Сбросить всё?','Все циклы, заметки, интимные записи и партнёры будут удалены. Это нельзя отменить.'],
     partner:['Удалить партнёра?','Ты перестанешь видеть его цикл. У него твоя ссылка останется.'],
     view:['Удалить вид?','Сохранённый фильтр будет удалён. Записи останутся.'],
-    period:['Удалить менструацию?','Отметки начала и окончания будут удалены. Прогноз пересчитается.']}[kind];
+    period:['Удалить менструацию?','Отметки начала и окончания будут удалены. Прогноз пересчитается.'],
+    import:['Заменить данные?','Текущие записи будут полностью заменены содержимым файла. Отменить можно будет сразу после импорта.']}[kind];
   openSheet(head(txt[0])+'<p class="muted" style="margin-bottom:15px">'+txt[1]+'</p>'+
-   '<div class="row tight"><button class="btn btn-g" data-a="close">Отмена</button><button class="btn btn-d" data-a="confyes">Удалить</button></div>');
+   '<div class="row tight"><button class="btn btn-g" data-a="close">Отмена</button><button class="btn btn-d" data-a="confyes">'+(kind==='import'?'Импортировать':'Удалить')+'</button></div>');
 }
 function openViewSave(){
   openSheet(head('📌 Сохранить вид')+'<p class="muted" style="margin-bottom:12px">Текущий поиск, фильтры и сортировка сохранятся как быстрый пресет.</p>'+
@@ -1338,7 +1275,80 @@ function openViewSave(){
    '<button class="btn btn-p" data-a="vsaveok">Сохранить</button>');
 }
 
-/* ═══════════ PLUS: ОПЛАТА ═══════════ */
+/* ── экспорт / импорт ── */
+function exportJSON(){return JSON.stringify(DB,null,2);}
+function doShare(data){
+  try{
+    var file=new File([data],'bloom-data.json',{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:'Bloom export',text:'Мои данные цикла'}).then(function(){toast('Файл отправлен 📥');haptic('ok');})
+        .catch(function(e){if(e&&e.name!=='AbortError')doShareText(data);});
+      return;
+    }
+  }catch(e){}
+  doShareText(data);
+}
+function doShareText(data){
+  try{
+    if(navigator.share){navigator.share({title:'Bloom export',text:data}).then(function(){toast('Текст отправлен 📋');haptic('ok');})
+      .catch(function(e){if(e&&e.name!=='AbortError')copyTxt(data,'JSON скопирован 📋');});return;}
+  }catch(e){}
+  copyTxt(data,'JSON скопирован 📋 Вставь в заметки');
+}
+function doDownload(data){
+  try{
+    var b=new Blob([data],{type:'application/json'}),u=URL.createObjectURL(b),link=document.createElement('a');
+    link.href=u;link.download='bloom-data.json';document.body.appendChild(link);link.click();document.body.removeChild(link);
+    setTimeout(function(){URL.revokeObjectURL(u);},4000);
+    toast('Если файла нет — используй «Поделиться» 📥');haptic('ok');
+  }catch(e){copyTxt(data,'Не удалось скачать. Текст скопирован 📋');}
+}
+function openExport(){
+  var data=exportJSON(),size=(new Blob([data]).size/1024).toFixed(1)+' KB';
+  var h=head('📥 Экспорт данных');
+  h+='<p class="muted" style="margin-bottom:13px">Полная копия записей: циклы, самочувствие, близость, заметки и настройки. Размер <b>'+size+'</b>. На другом устройстве загрузи через импорт.</p>';
+  h+='<button class="btn btn-p" data-a="sharefile">📤 Поделиться / Сохранить в Файлы</button><div style="height:9px"></div>';
+  h+='<button class="btn btn-s" data-a="downloadfile">⬇️ Скачать (лучше на ПК)</button><div style="height:9px"></div>';
+  h+='<button class="btn btn-g" data-a="copyfile">📋 Скопировать текст</button>';
+  h+='<p class="tiny" style="margin-top:12px">В Telegram надёжнее всего «Поделиться» или «Скопировать текст»: прямое скачивание WebView часто блокирует.</p>';
+  openSheet(h);
+}
+function openImport(){
+  var h=head('📤 Импорт данных');
+  h+='<p class="muted" style="margin-bottom:13px">Загрузи файл <b>bloom-data.json</b>, который ты ранее экспортировал. Текущие записи будут заменены — с возможностью отмены сразу после.</p>';
+  h+='<button class="btn btn-p" data-a="choosefile">📁 Выбрать файл</button><div style="height:9px"></div>';
+  h+='<button class="btn btn-s" data-a="pastefile">📋 Вставить JSON текстом</button>';
+  h+='<p class="tiny" style="margin-top:12px">Файл читается только на устройстве и никуда не отправляется.</p>';
+  openSheet(h);
+}
+function openPasteImport(){
+  openSheet(head('📋 Вставить JSON')+'<p class="muted" style="margin-bottom:12px">Вставь содержимое bloom-data.json целиком.</p>'+
+   '<div class="fg"><textarea class="input" id="pastefield" style="min-height:150px" placeholder="{ &quot;periods&quot;: [...] }"></textarea></div>'+
+   '<button class="btn btn-p" data-a="pasteok">Проверить и импортировать</button>');
+}
+function validateImport(text){
+  var d;
+  try{d=JSON.parse(text);}catch(e){toast('Это не JSON 🤔');haptic('err');return;}
+  if(!d||typeof d!=='object'||!Array.isArray(d.periods)){toast('Нет поля periods — не похоже на экспорт Bloom');haptic('err');return;}
+  var b=blank();
+  d.settings=Object.assign(b.settings,d.settings||{});
+  d.plus=Object.assign(b.plus,d.plus||{});
+  ['periods','intimacy','partners','views'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[];});
+  if(!d.logs||typeof d.logs!=='object')d.logs={};
+  d.periods=d.periods.filter(function(p){return p&&p.start;}).map(function(p){
+    return {id:p.id||uid(),start:p.start,len:clamp(+p.len||d.settings.periodLen,1,15),end:p.end||null};});
+  d=Object.assign(b,d);
+  UI.importData=d;
+  openConfirm('import');
+}
+function readImportFile(file){
+  var r=new FileReader();
+  r.onload=function(e){validateImport(String(e.target.result));};
+  r.onerror=function(){toast('Не удалось прочитать файл');haptic('err');};
+  r.readAsText(file);
+}
+
+/* ── оплата ── */
 function apiBase(){return (location.protocol==='http:'||location.protocol==='https:')?location.origin:'';}
 function buy(pack){
   if(UI.busy)return;
@@ -1354,10 +1364,8 @@ function buy(pack){
      if(!j.ok||!j.link){
        UI.busy=null;refreshPlus();haptic('err');
        var why=j.detail||j.error||('HTTP '+res.s);
-       toast('Счёт не создан · подробности');
        openSheet(head('💳 Не удалось создать счёт')+'<p class="muted" style="margin-bottom:10px">Ответ сервера (HTTP '+res.s+'):</p>'+
         '<div class="card" style="background:var(--surf2)"><p style="font-weight:700;font-size:.85rem;line-height:1.5;overflow-wrap:anywhere">'+esc(String(why))+'</p></div>'+
-        (res.s===401?'<p class="tiny">Проверь, что BOT_TOKEN на сервере принадлежит тому же боту, из которого открыт Bloom.</p>':'')+
         '<div style="height:12px"></div><button class="btn btn-s" data-a="close">Закрыть</button>');
        return;
      }
@@ -1407,63 +1415,54 @@ function celebrate(){
   })(t0);
 }
 
-/* ═══════════ PDF ═══════════ */
+/* ── PDF ── */
+function reportHTML(){
+  var st=myStats();
+  var rows=st.list.map(function(p){var d=parse(p.start),L=pLen(p,DB.settings.periodLen);
+    return '<tr><td>'+fNice(d)+' '+d.getFullYear()+'</td><td>'+(p.end?fNice(parse(p.end))+' '+parse(p.end).getFullYear():'—')+'</td><td>'+L+'</td><td>'+(p.end?'отмечено':'оценка')+'</td></tr>';}).join('');
+  var logs=Object.keys(DB.logs).sort().slice(-30).map(function(d){var l=DB.logs[d];
+    var s=(l.syms||[]).map(function(k){var f=SYM.filter(function(x){return x[0]===k;})[0];return f?f[1]:k;}).join(', ');
+    return '<tr><td>'+fNice(parse(d))+'</td><td>'+['—','слабые','средние','сильные'][l.flow||0]+'</td><td>'+esc(s)+'</td><td>'+esc(l.note||'')+'</td></tr>';}).join('');
+  return '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Bloom — отчёт</title>'+
+   '<style>body{font-family:Arial,sans-serif;padding:28px;color:#333}h1{color:#E8336F;margin:0 0 6px}h3{margin:18px 0 4px}'+
+   'table{width:100%;border-collapse:collapse;margin:8px 0 22px}td,th{border:1px solid #e6d7de;padding:8px;font-size:13px;text-align:left}th{background:#FFE4EC}</style></head><body>'+
+   '<h1>Bloom — отчёт о цикле</h1><p>'+(DB.settings.name?esc(DB.settings.name)+' · ':'')+fFull(today())+' · цикл '+st.avgC+' дн · менструация '+st.avgP+' дн</p>'+
+   '<h3>Циклы</h3><table><tr><th>Начало</th><th>Окончание</th><th>Дней</th><th>Источник</th></tr>'+rows+'</table>'+
+   '<h3>Дневник самочувствия</h3><table><tr><th>Дата</th><th>Выделения</th><th>Симптомы</th><th>Заметка</th></tr>'+logs+'</table>'+
+   '<p style="color:#999;font-size:11px">Интимные записи в отчёт не включены. Не является медицинским заключением.</p></body></html>';
+}
+function reportText(){
+  var st=myStats();
+  return 'Bloom — отчёт '+fFull(today())+'\nЦикл: '+st.avgC+' дн · Менструация: '+st.avgP+' дн\n\n'+
+    st.list.map(function(p){return p.start+' → '+(p.end||'?')+' ('+pLen(p,DB.settings.periodLen)+' дн)';}).join('\n');
+}
 function pdfReport(){
   if(!has('pdf')){openPlus();return;}
-  var st=myStats();
-  var rows=st.list.map(function(p){
-    var d=parse(p.start),L=pLen(p,DB.settings.periodLen);
-    return '<tr><td>'+fNice(d)+' '+d.getFullYear()+'</td><td>'+(p.end?fNice(parse(p.end))+' '+parse(p.end).getFullYear():'—')+'</td><td>'+L+'</td><td>'+(p.end?'отмечено':'оценка')+'</td></tr>';
-  }).join('');
-  var logs=Object.keys(DB.logs).sort().slice(-30).map(function(d){
-    var l=DB.logs[d];
-    var s=(l.syms||[]).map(function(k){var f=SYM.filter(function(x){return x[0]===k;})[0];return f?f[1]:k;}).join(', ');
-    return '<tr><td>'+fNice(parse(d))+'</td><td>'+['—','слабые','средние','сильные'][l.flow||0]+'</td><td>'+esc(s)+'</td><td>'+esc(l.note||'')+'</td></tr>';
-  }).join('');
-  var html='<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Bloom — отчёт</title>'+
-    '<style>body{font-family:Arial,sans-serif;padding:32px;color:#333}h1{color:#E8336F;margin:0 0 6px}h3{margin:18px 0 4px}'+
-    'table{width:100%;border-collapse:collapse;margin:8px 0 22px}td,th{border:1px solid #e6d7de;padding:8px;font-size:13px;text-align:left}th{background:#FFE4EC}</style></head><body>'+
-    '<h1>Bloom — отчёт о цикле</h1><p>Дата: '+fFull(today())+' · Средний цикл: '+st.avgC+' дн · Менструация: '+st.avgP+' дн (подтверждено '+st.confirmed+')</p>'+
-    '<h3>Циклы</h3><table><tr><th>Начало</th><th>Окончание</th><th>Дней</th><th>Источник</th></tr>'+rows+'</table>'+
-    '<h3>Дневник самочувствия (30 записей)</h3><table><tr><th>Дата</th><th>Выделения</th><th>Симптомы</th><th>Заметка</th></tr>'+logs+'</table>'+
-    '<p style="color:#999;font-size:11px">Интимные записи в отчёт не включены. Сформировано Bloom. Не является медицинским заключением.</p></body></html>';
-  
-  // Создаём скрытый iframe для печати
-  var iframe=document.createElement('iframe');
-  iframe.style.position='fixed';
-  iframe.style.right='0';
-  iframe.style.bottom='0';
-  iframe.style.width='0';
-  iframe.style.height='0';
-  iframe.style.border='0';
-  document.body.appendChild(iframe);
-  
-  var doc=iframe.contentWindow.document;
-  doc.open();
-  doc.write(html);
-  doc.close();
-  
-  // Ждём загрузки и печатаем
-  iframe.onload=function(){
-    try{
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-      toast('Выбери «Сохранить как PDF» 🖨');
-    }catch(e){
-      // Fallback: копируем текст
-      copyTxt('Bloom — отчёт '+fFull(today())+'\nСредний цикл: '+st.avgC+' дн\n\n'+st.list.map(function(p){return p.start+' → '+(p.end||'?')+' ('+pLen(p,DB.settings.periodLen)+' дн)';}).join('\n'),'Отчёт скопирован текстом 📋');
-    }
-    // Удаляем iframe через 2 секунды
-    setTimeout(function(){if(iframe.parentNode)iframe.parentNode.removeChild(iframe);},2000);
-  };
+  var html=reportHTML(),printed=false;
+  try{
+    var f=document.createElement('iframe');
+    f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    var doc=f.contentWindow.document;doc.open();doc.write(html);doc.close();
+    setTimeout(function(){
+      try{f.contentWindow.focus();f.contentWindow.print();printed=true;toast('Выбери «Сохранить как PDF» 🖨');}
+      catch(e){openReportFallback();}
+      setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},3000);
+    },220);
+  }catch(e){openReportFallback();}
+}
+function openReportFallback(){
+  var html=reportHTML();
+  openSheet(head('🖨 Отчёт для врача')+'<p class="muted" style="margin-bottom:13px">Печать в этом окне недоступна. Отправь отчёт файлом или скопируй текстом.</p>'+
+   '<button class="btn btn-p" data-a="reportshare">📤 Поделиться отчётом</button><div style="height:9px"></div>'+
+   '<button class="btn btn-s" data-a="reportcopy">📋 Скопировать текстом</button>');
 }
 
-/* ═══════════ ВИД / НАВИГАЦИЯ ═══════════ */
+/* ── вид и навигация ── */
 function applyLook(){
   var s=DB.settings,r=document.documentElement;
   r.setAttribute('data-theme',s.theme);r.setAttribute('data-density',s.density);
-  r.style.setProperty('--glow',s.glow/100);r.style.setProperty('--bgi',s.bg/100);
-  r.style.setProperty('--fs',s.font/100);
+  r.style.setProperty('--glow',s.glow/100);r.style.setProperty('--bgi',s.bg/100);r.style.setProperty('--fs',s.font/100);
   r.classList.toggle('noblur',!s.blur);r.classList.toggle('nomotion',!s.motion);
   try{if(TG){var bg=getComputedStyle(document.body).backgroundColor;TG.setBackgroundColor(bg);TG.setHeaderColor(bg);}}catch(e){}
 }
@@ -1489,15 +1488,18 @@ function renderDemo(){
 function syncBack(){
   try{if(TG&&TG.BackButton){if($('#ov').classList.contains('on')||UI.tab!=='today')TG.BackButton.show();else TG.BackButton.hide();}}catch(e){}
 }
+function obGo(n){
+  UI.ob=clamp(n,0,2);
+  var s=document.querySelectorAll('.os');for(var i=0;i<s.length;i++)s[i].classList.toggle('on',i===UI.ob);
+  var d=document.querySelectorAll('.odots i');for(var j=0;j<d.length;j++)d[j].classList.toggle('on',j===UI.ob);
+}
 
-/* ═══════════ СОБЫТИЯ ═══════════ */
+/* ── события ── */
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),v=el.getAttribute('data-v'),d=el.getAttribute('data-d'),id=el.getAttribute('data-id');
   if(a!=='undo')haptic('light');
   switch(a){
-   case 'sharefile': doDownload(JSON.stringify(DB,null,2));break;
-   case 'copyfile': doCopyFallback(JSON.stringify(DB,null,2));break;
    case 'go': setTab(el.getAttribute('data-tab'));break;
    case 'close': closeSheet();break;
    case 'day': openDay(d);break;
@@ -1512,12 +1514,40 @@ document.addEventListener('click',function(ev){
    case 'cprev': {var p=new Date(UI.calY,UI.calM-1,1);UI.calY=p.getFullYear();UI.calM=p.getMonth();renderCal();break;}
    case 'cnext': {var n=new Date(UI.calY,UI.calM+1,1);UI.calY=n.getFullYear();UI.calM=n.getMonth();renderCal();break;}
    case 'cnow': UI.calY=today().getFullYear();UI.calM=today().getMonth();renderCal();break;
-   /* менструация: начало */
+   /* профиль */
+   case 'profile': openProfile();break;
+   case 'pfstep': {
+     if(!UI.profile)break;
+     var k=el.getAttribute('data-k'),step=+v;
+     if(k==='cycleLen')UI.profile.cycleLen=clamp(UI.profile.cycleLen+step,21,45);
+     else UI.profile.periodLen=clamp(UI.profile.periodLen+step,2,10);
+     drawProfile();break;}
+   case 'pfmode': {if(!UI.profile)break;UI.profile[el.getAttribute('data-k')]=v;drawProfile();break;}
+   case 'pflang': {if(!UI.profile)break;UI.profile.tipsLang=v;drawProfile();break;}
+   case 'pfshare': {if(!UI.profile)break;UI.profile.shareLibido=!UI.profile.shareLibido;drawProfile();break;}
+   case 'pfquick': {
+     if(!UI.profile)break;
+     var nd=v;if(parse(nd)>today())nd=fmt(today());
+     UI.profile.lastStart=nd;drawProfile();break;}
+   case 'pfsave': {if(UI.profile)applyProfile(UI.profile);break;}
+   case 'pfdefaults': {
+     if(UI.profile){UI.profile.cycleLen=28;UI.profile.periodLen=5;UI.profile.cycleMode='auto';UI.profile.periodMode='auto';drawProfile();toast('Значения по умолчанию');}
+     else{var s=DB.settings;s.cycleLen=28;s.periodLen=5;s.cycleMode='auto';s.periodMode='auto';save();renderAll();toast('Цикл 28 · менструация 5');}
+     break;}
+   case 'reonboard': {
+     var lp=lastPeriod();
+     UI.obd={name:DB.settings.name||'',date:lp?lp.start:fmt(today()),cycle:DB.settings.cycleLen,period:DB.settings.periodLen};
+     $('#obdate').value=UI.obd.date;$('#obcv').textContent=UI.obd.cycle;$('#obpv').textContent=UI.obd.period;
+     var oi=document.querySelectorAll('#ob [data-in]');
+     for(var q2=0;q2<oi.length;q2++){var kk=oi[q2].getAttribute('data-in');
+       if(kk==='obname')oi[q2].value=UI.obd.name;if(kk==='obcycle')oi[q2].value=UI.obd.cycle;if(kk==='obperiod')oi[q2].value=UI.obd.period;}
+     closeSheet();obGo(0);$('#ob').classList.add('on');break;}
+   /* менструация */
    case 'peradd': {
      if(!d){toast('Выбери дату');break;}
      DB.periods=DB.periods.filter(function(x){return x.start!==d;});
      DB.periods.push({id:uid(),start:d,len:DB.settings.periodLen,end:null});
-     save();toast('Отмечено 🩸 Прогноз обновлён');haptic('ok');closeSheet();renderAll();break;}
+     DB.demo=false;save();toast('Отмечено 🩸 Прогноз обновлён');haptic('ok');closeSheet();renderAll();break;}
    case 'perdel': openConfirm('period',id);break;
    case 'peredit': openPeriodEdit(id);break;
    case 'persave': {
@@ -1530,29 +1560,26 @@ document.addEventListener('click',function(ev){
      }
      pp.start=pd.start;pp.end=pd.end||null;pp.len=pd.end?diff(parse(pd.start),parse(pd.end))+1:pp.len;
      save();closeSheet();renderAll();toast('Даты обновлены ✓');haptic('ok');break;}
-   /* менструация: окончание */
    case 'endopen': openEnd(id);break;
    case 'endquick': {
      if(!UI.endDraft)break;
      var pp2=findPeriod(UI.endDraft.id);if(!pp2)break;
-     var nd=v;
-     if(parse(nd)<parse(pp2.start))nd=pp2.start;
-     if(parse(nd)>today())nd=fmt(today());
-     UI.endDraft.date=nd;drawEnd();break;}
+     var nd2=v;
+     if(parse(nd2)<parse(pp2.start))nd2=pp2.start;
+     if(parse(nd2)>today())nd2=fmt(today());
+     UI.endDraft.date=nd2;drawEnd();break;}
    case 'endset': {
      var pset=findPeriod(id);if(!pset||!d)break;
      var Lset=diff(parse(pset.start),parse(d))+1;
      if(Lset<1){toast('Окончание раньше начала 🤔');haptic('err');break;}
      if(Lset>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
-     pset.end=d;pset.len=Lset;save();closeSheet();renderAll();
-     toast('Менструация: '+days(Lset)+' 🏁');haptic('ok');break;}
+     pset.end=d;pset.len=Lset;save();closeSheet();renderAll();toast('Менструация: '+days(Lset)+' 🏁');haptic('ok');break;}
    case 'endsave': {
      var ed=UI.endDraft,pe=findPeriod(ed.id);if(!pe)break;
      var Le=diff(parse(pe.start),parse(ed.date))+1;
      if(Le<1){toast('Окончание раньше начала 🤔');haptic('err');break;}
      if(Le>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
-     pe.end=ed.date;pe.len=Le;save();closeSheet();renderAll();
-     toast('Отмечено: '+days(Le)+' 🏁');haptic('ok');break;}
+     pe.end=ed.date;pe.len=Le;save();closeSheet();renderAll();toast('Отмечено: '+days(Le)+' 🏁');haptic('ok');break;}
    case 'endclear': {
      var pc=findPeriod(id);if(!pc)break;
      var oldEnd=pc.end;pc.end=null;save();closeSheet();renderAll();
@@ -1561,7 +1588,7 @@ document.addEventListener('click',function(ev){
    /* самочувствие */
    case 'wset': {UI.draft[el.getAttribute('data-k')]=(el.getAttribute('data-k')==='mood'?v:+v);
      var sib=el.parentNode.children;for(var i=0;i<sib.length;i++)sib[i].classList.toggle('on',sib[i]===el);break;}
-   case 'wsym': {var s=UI.draft.syms.indexOf(v);if(s>=0)UI.draft.syms.splice(s,1);else UI.draft.syms.push(v);el.classList.toggle('on');break;}
+   case 'wsym': {var s2=UI.draft.syms.indexOf(v);if(s2>=0)UI.draft.syms.splice(s2,1);else UI.draft.syms.push(v);el.classList.toggle('on');break;}
    case 'wsave': {var ds=UI.selDate,w=UI.draft;
      if(!w.flow&&!w.mood&&!w.energy&&!w.syms.length&&!w.note.trim())delete DB.logs[ds];
      else DB.logs[ds]={flow:w.flow,mood:w.mood,energy:w.energy,syms:w.syms,note:w.note.trim()};
@@ -1570,9 +1597,9 @@ document.addEventListener('click',function(ev){
      UI.undo=function(){DB.logs[dd]=old;save();renderAll();};toast('Запись удалена','Отменить');break;}
    /* близость */
    case 'ikind': UI.draft.kind=v;drawInt();break;
-   case 'iset': {var k=el.getAttribute('data-k');UI.draft[k]=(k==='level'?+v:v);
+   case 'iset': {var k2=el.getAttribute('data-k');UI.draft[k2]=(k2==='level'?+v:v);
      var sb=el.parentNode.children;for(var q=0;q<sb.length;q++)sb[q].classList.toggle('on',sb[q]===el);
-     if(k==='protection')drawInt();break;}
+     if(k2==='protection')drawInt();break;}
    case 'isave': {var e=UI.draft;
      if(!e.date){toast('Выбери дату');break;}
      var obj={id:UI.editId||uid(),date:e.date,kind:e.kind,level:e.level||3,note:(e.note||'').trim(),mood:e.mood||'',ts:Date.now()};
@@ -1593,9 +1620,9 @@ document.addEventListener('click',function(ev){
    case 'qclear': UI.q='';renderJournal();break;
    case 'selmode': UI.selMode=!UI.selMode;UI.sel={};renderJournal();break;
    case 'sel': if(UI.sel[id])delete UI.sel[id];else UI.sel[id]=1;updateList();break;
-   case 'selall': {var arr=filtered();UI.sel={};arr.forEach(function(e){UI.sel[e.id]=1;});updateList();break;}
+   case 'selall': {var arr=filtered();UI.sel={};arr.forEach(function(e2){UI.sel[e2.id]=1;});updateList();break;}
    case 'bulkd': {var ids=Object.keys(UI.sel);if(!ids.length){toast('Ничего не выбрано');break;}
-     var snap={periods:JSON.parse(JSON.stringify(DB.periods)),logs:JSON.parse(JSON.stringify(DB.logs)),intimacy:DB.intimacy.slice()};
+     var snap={periods:clone(DB.periods),logs:clone(DB.logs),intimacy:DB.intimacy.slice()};
      ids.forEach(function(eid){
        if(eid.indexOf('per_')===0){var pid=eid.slice(4);DB.periods=DB.periods.filter(function(p){return p.id!==pid;});}
        else if(eid.indexOf('well_')===0)delete DB.logs[eid.slice(5)];
@@ -1620,8 +1647,8 @@ document.addEventListener('click',function(ev){
    case 'tlang': DB.settings.tipsLang=el.getAttribute('data-l');save();renderPartner();toast('Язык советов изменён 🌍');break;
    /* оформление */
    case 'theme': DB.settings.theme=v;save();applyLook();renderMore();break;
-   case 'density': DB.settings.density=v;save();applyLook();renderMore();scheduleRing();break;
-   case 'tg': {var kk=el.getAttribute('data-k');DB.settings[kk]=!DB.settings[kk];save();applyLook();renderMore();break;}
+   case 'density': DB.settings.density=v;save();applyLook();renderMore();RING.size=0;scheduleRing();break;
+   case 'tg': {var kk2=el.getAttribute('data-k');DB.settings[kk2]=!DB.settings[kk2];save();applyLook();renderMore();break;}
    case 'lookreset': {var ss=DB.settings;ss.theme='nocturne';ss.density='cozy';ss.motion=true;ss.blur=true;
      ss.glow=100;ss.bg=100;ss.ringW=14;ss.ringFit=78;ss.ringCap=300;ss.font=100;
      save();applyLook();renderMore();RING.size=0;scheduleRing();toast('Вид сброшен');break;}
@@ -1630,19 +1657,32 @@ document.addEventListener('click',function(ev){
      DB.settings.ringFit=64+Math.floor(Math.random()*30);
      save();applyLook();renderMore();RING.size=0;scheduleRing();toast('Новое настроение 🎲');break;
    /* данные */
-   case 'import': openImport();break;
-   case 'choosefile': document.getElementById('importfile').click();break;
    case 'export': openExport();break;
-   case 'sharefile': {
-  var data=JSON.stringify(DB,null,2),file=new File([data],'bloom-data.json',{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:'Bloom export',text:'Мои данные цикла'}).then(function(){toast('Файл отправлен 📥');haptic('ok');}).catch(function(e){if(e&&e.name!=='AbortError')doDownload(data);});
-  } else doDownload(data);
-  break;}
-case 'downloadfile': doDownload(JSON.stringify(DB,null,2));break;
-case 'copyfile': copyTxt(JSON.stringify(DB,null,2),'JSON скопирован 📋 Вставь в заметки и сохрани как файл');break; 
+   case 'sharefile': doShare(exportJSON());break;
+   case 'downloadfile': doDownload(exportJSON());break;
+   case 'copyfile': copyTxt(exportJSON(),'JSON скопирован 📋 Вставь в заметки');break;
+   case 'import': openImport();break;
+   case 'choosefile': $('#importfile').click();break;
+   case 'pastefile': openPasteImport();break;
+   case 'pasteok': {var pf=$('#pastefield');if(!pf||!pf.value.trim()){toast('Вставь JSON');break;}validateImport(pf.value.trim());break;}
+   case 'reportshare': {
+     var html=reportHTML();
+     try{var file=new File([html],'bloom-report.html',{type:'text/html'});
+       if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Bloom report'}).catch(function(){copyTxt(reportText(),'Отчёт скопирован 📋');});break;}
+     }catch(e){}
+     copyTxt(reportText(),'Отчёт скопирован 📋');break;}
+   case 'reportcopy': copyTxt(reportText(),'Отчёт скопирован 📋');break;
    case 'reset': openConfirm('reset');break;
-   case 'confyes': {var c=UI.confirm;closeSheet();if(!c)break;
+   case 'confyes': {var c=UI.confirm;
+     if(!c){closeSheet();break;}
+     if(c.kind==='import'){
+       var incoming=UI.importData;
+       if(!incoming){closeSheet();break;}
+       var before=clone(DB);
+       DB=incoming;DB.demo=false;DB.onboarded=true;save();applyLook();closeSheet();setTab('today');
+       UI.undo=function(){DB=before;save();applyLook();renderAll();};
+       toast('Импортировано ✅','Отменить');haptic('ok');break;}
+     closeSheet();
      if(c.kind==='reset'){try{localStorage.removeItem(LS);localStorage.removeItem('bloom_v2');}catch(err){}
        DB=blank();DB.onboarded=false;save();UI.ob=0;obGo(0);$('#ob').classList.add('on');renderAll();}
      if(c.kind==='partner'){DB.partners=DB.partners.filter(function(x){return x.id!==c.id;});save();renderAll();toast('Партнёр удалён');}
@@ -1660,16 +1700,13 @@ case 'copyfile': copyTxt(JSON.stringify(DB,null,2),'JSON скопирован �
    /* онбординг */
    case 'obnext': obGo(UI.ob+1);break;
    case 'obback': obGo(UI.ob-1);break;
-   case 'obdone': {DB.settings.name=UI.obd.name;DB.settings.cycleLen=UI.obd.cycle;DB.settings.periodLen=UI.obd.period;
-     DB.periods=[{id:uid(),start:UI.obd.date,len:UI.obd.period,end:null}];DB.onboarded=true;DB.demo=false;save();
-     $('#ob').classList.remove('on');applyLook();setTab('today');toast('Добро пожаловать в Bloom 🌸');haptic('ok');break;}
+   case 'obdone': {
+     applyProfile({name:UI.obd.name,cycleLen:UI.obd.cycle,periodLen:UI.obd.period,
+       cycleMode:DB.settings.cycleMode,periodMode:DB.settings.periodMode,
+       tipsLang:DB.settings.tipsLang,shareLibido:DB.settings.shareLibido,lastStart:UI.obd.date});
+     $('#ob').classList.remove('on');setTab('today');toast('Добро пожаловать в Bloom 🌸');break;}
    case 'undo': if(UI.undo){UI.undo();UI.undo=null;toast('Восстановлено ↩');haptic('ok');}break;
   }
-});
-document.getElementById('importfile').addEventListener('change',function(e){
-  var file=e.target.files[0];
-  if(file)importData(file);
-  e.target.value=''; // Сброс для повторного выбора того же файла
 });
 document.addEventListener('input',function(ev){
   var el=ev.target.closest('[data-in]');if(!el)return;
@@ -1682,6 +1719,10 @@ document.addEventListener('input',function(ev){
   if(k==='enddate'&&UI.endDraft){UI.endDraft.date=val;drawEnd();return;}
   if(k==='perstart'&&UI.perDraft){UI.perDraft.start=val;drawPerEdit();return;}
   if(k==='perend'&&UI.perDraft){UI.perDraft.end=val;drawPerEdit();return;}
+  if(k==='pfname'&&UI.profile){UI.profile.name=val;return;}
+  if(k==='pfdate'&&UI.profile){UI.profile.lastStart=val||fmt(today());drawProfile();return;}
+  if(k==='pfcycle'&&UI.profile){UI.profile.cycleLen=+val;drawProfile();return;}
+  if(k==='pfperiod'&&UI.profile){UI.profile.periodLen=+val;drawProfile();return;}
   if(k==='obname'){UI.obd.name=val;return;}
   if(k==='obdate'){UI.obd.date=val||fmt(today());return;}
   if(k==='obcycle'){UI.obd.cycle=+val;$('#obcv').textContent=val;return;}
@@ -1689,19 +1730,23 @@ document.addEventListener('input',function(ev){
   if(['glow','bg','ringW','font','ringFit','ringCap'].indexOf(k)>=0){
     DB.settings[k]=+val;
     var lab=$('#v_'+k);
-    if(lab)lab.textContent=val+(k==='ringW'||k==='ringCap'?'px':'%');
+    if(lab)lab.textContent=val+((k==='ringW'||k==='ringCap')?'px':'%');
     save();applyLook();
-    if(k==='ringW'||k==='ringFit'||k==='ringCap'){RING.size=0;layoutRing(false);
-      var rs=$('#rsize');if(rs)rs.textContent=(RING.size||'—')+' px';}
+    if(k==='ringW'||k==='ringFit'||k==='ringCap'){RING.size=0;layoutRing(false);}
   }
 });
 $('#ov').addEventListener('click',function(e){if(e.target.id==='ov')closeSheet();});
+$('#importfile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];
+  if(f)readImportFile(f);
+  e.target.value='';
+});
 document.addEventListener('dragstart',function(e){
   var el=e.target.closest('[data-drag="view"]');if(!el)return;
   UI.dragView=el.getAttribute('data-id');el.classList.add('dragging');
   try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',UI.dragView);}catch(err){}
 });
-document.addEventListener('dragend',function(e){
+document.addEventListener('dragend',function(){
   var l=document.querySelectorAll('.chip.dragging,.chip.over');
   for(var i=0;i<l.length;i++){l[i].classList.remove('dragging');l[i].classList.remove('over');}
   UI.dragView=null;
@@ -1723,13 +1768,8 @@ document.addEventListener('drop',function(e){
   var moved=DB.views.splice(fi,1)[0];DB.views.splice(ti,0,moved);
   save();UI.dragView=null;renderJournal();toast('Порядок видов обновлён');haptic('ok');
 });
-function obGo(n){
-  UI.ob=clamp(n,0,2);
-  var s=document.querySelectorAll('.os');for(var i=0;i<s.length;i++)s[i].classList.toggle('on',i===UI.ob);
-  var d=document.querySelectorAll('.odots i');for(var j=0;j<d.length;j++)d[j].classList.toggle('on',j===UI.ob);
-}
 
-/* ═══════════ СТАРТ ═══════════ */
+/* ── старт ── */
 (function init(){
   DB=load();
   if(!DB){DB=seed();save();}
