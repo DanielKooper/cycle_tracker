@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-# content_bot.py — автопубликация постов + админ-команды.
-# Свой токен (CONTENT_BOT_TOKEN), поэтому polling не конфликтует
-# с вебхуком основного бота из main.py.
+# content_bot.py — автопубликация + выбор стартового поста.
+# Свой токен (CONTENT_BOT_TOKEN), polling не конфликтует с вебхуком main.py.
 
 import os
 import sys
@@ -15,34 +14,43 @@ import requests
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    stream=sys.stdout,
-)
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s - %(levelname)s - %(message)s",
+                    stream=sys.stdout)
 log = logging.getLogger("content")
 
-# ─────────── НАСТРОЙКИ ───────────
 BOT_TOKEN = os.environ.get("CONTENT_BOT_TOKEN", "").strip()
 CHANNEL_ID = os.environ.get("CHANNEL_ID", "").strip()
 DATA_DIR = os.environ.get("DATA_DIR", ".").strip()
 PUBLISH_ON_START = os.environ.get("PUBLISH_ON_START", "0").strip() == "1"
 TZ_NAME = os.environ.get("TZ_NAME", "Europe/Moscow").strip()
+START_FROM = os.environ.get("CONTENT_START_FROM", "").strip()
+ENABLE_COMMANDS = os.environ.get("ENABLE_COMMANDS", "1").strip() != "0"
 
 ADMIN_IDS = set()
-for _part in os.environ.get("ADMIN_IDS", "").replace(";", ",").split(","):
-    _part = _part.strip()
-    if _part.isdigit():
-        ADMIN_IDS.add(int(_part))
+for _p in os.environ.get("ADMIN_IDS", "").replace(";", ",").split(","):
+    _p = _p.strip()
+    if _p.isdigit():
+        ADMIN_IDS.add(int(_p))
 
 POST_TIMES = ["09:00", "14:00", "20:00"]
 STATE_FILE = os.path.join(DATA_DIR, "content_state.json")
 API = "https://api.telegram.org/bot%s/%s"
 _lock = threading.Lock()
 
-# ─────────── БИБЛИОТЕКА ПОСТОВ ───────────
-from content_library import POSTS as CONTENT_LIBRARY
-# ─────────── СОСТОЯНИЕ ───────────
+try:
+    from content_library import POSTS as CONTENT_LIBRARY
+except Exception:
+    CONTENT_LIBRARY = [
+        {"id": "edu_001", "text": "🌸 Цикл состоит из 4 фаз: менструация, фолликулярная, овуляция, лютеиновая. Каждая влияет на энергию, настроение и либидо.\n\nОтслеживать свой ритм → @bloomcalendarbot"},
+        {"id": "edu_002", "text": "📅 Длина цикла 21–35 дней — это норма. 28 дней — среднее, а не обязательный стандарт. Отметь минимум 3 цикла, чтобы увидеть свой ритм.\n\nОтслеживать → @bloomcalendarbot"},
+        {"id": "partner_001", "text": "💞 Совет партнёру: за 5–7 дней до менструации прогестерон растёт, энергия падает. Ей нужны тепло, вкусное, объятия. Не спорь по мелочам.\n\nРежим заботы → @bloomcalendarbot"},
+        {"id": "partner_002", "text": "✨ Овуляция — пик цикла: эстроген на максимуме, энергии и обаяния больше всего. Лучшее время для свиданий и важных разговоров.\n\nПодключить партнёра → @bloomcalendarbot"},
+        {"id": "edu_003", "text": "🍂 ПМС — это не капризы, это биохимия. Серотонин падает, магний расходуется быстрее. Раздражительность и тяга к сладкому — физиология.\n\nОтмечать симптомы → @bloomcalendarbot"},
+        {"id": "partner_003", "text": "🛍️ Чек-лист партнёру на дни менструации: тёмный шоколад, имбирный чай, грелка, плед и взять на себя посуду. И просто обнять.\n\nПолные подсказки → @bloomcalendarbot"},
+    ]
+
+
 def load_state():
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
@@ -87,27 +95,48 @@ def next_post(state):
     return None
 
 
-# ─────────── ПУБЛИКАЦИЯ ───────────
+def next_index(state):
+    sent = set(state["sent_ids"])
+    for i, item in enumerate(CONTENT_LIBRARY):
+        if item["id"] not in sent:
+            return i
+    return len(CONTENT_LIBRARY)
+
+
+def find_index(query):
+    q = str(query).strip()
+    if q.isdigit():
+        n = int(q)
+        if 1 <= n <= len(CONTENT_LIBRARY):
+            return n - 1
+    for i, item in enumerate(CONTENT_LIBRARY):
+        if item["id"] == q:
+            return i
+    return None
+
+
+def jump_to(idx):
+    with _lock:
+        st = load_state()
+        st["sent_ids"] = [p["id"] for p in CONTENT_LIBRARY[:idx]]
+        save_state(st)
+    return CONTENT_LIBRARY[idx]
+
+
 def publish(force=False):
     if not BOT_TOKEN:
-        log.error("CONTENT_BOT_TOKEN не задан")
-        return False, "Токен не задан в Railway Variables"
+        return False, "CONTENT_BOT_TOKEN не задан"
     if not CHANNEL_ID:
-        log.error("CHANNEL_ID не задан")
-        return False, "Канал не задан в Railway Variables"
-
+        return False, "CHANNEL_ID не задан"
     with _lock:
         state = load_state()
         if state["paused"] and not force:
-            log.info("Пауза — публикация пропущена")
             return False, "Автопостинг на паузе (/resume)"
-
         post = next_post(state)
         if post is None:
-            log.info("Все посты опубликованы — начинаю новый круг")
+            log.info("Все посты опубликованы — новый круг")
             state["sent_ids"] = []
             post = CONTENT_LIBRARY[0]
-
         res = tg("sendMessage", {"chat_id": CHANNEL_ID, "text": post["text"]})
         if res.get("ok"):
             state["sent_ids"].append(post["id"])
@@ -115,8 +144,6 @@ def publish(force=False):
             save_state(state)
             log.info("Опубликовано: %s", post["id"])
             return True, post["id"]
-
-        log.error("Telegram отклонил пост: %s", res.get("description"))
         return False, str(res.get("description"))
 
 
@@ -125,18 +152,21 @@ def reply(chat_id, text):
         tg("sendMessage", {"chat_id": chat_id, "text": text[i:i + 3800]})
 
 
-# ─────────── КОМАНДЫ ───────────
 HELP = (
     "🤖 Контент-бот Bloom\n\n"
     "/publish — опубликовать следующий пост сейчас\n"
+    "/jump N — начать с поста N (1–%d) или по id\n"
+    "/next — какой пост уйдёт следующим\n"
     "/preview — показать следующий пост без публикации\n"
     "/list — список постов и их статус\n"
-    "/stats — статистика и расписание\n"
+    "/stats — статистика, позиция и подсказка для редеплоя\n"
     "/pause — остановить автопостинг\n"
     "/resume — возобновить автопостинг\n"
     "/reset — начать библиотеку с первого поста\n"
-    "/help — эта справка"
-)
+    "/help — эта справка\n\n"
+    "Чтобы позиция сохранялась после редеплоя, задай в Railway переменную "
+    "CONTENT_START_FROM = номер поста. Бот при старте сам прыгнет на неё, если состояние пустое."
+) % len(CONTENT_LIBRARY)
 
 
 def handle_message(msg):
@@ -145,15 +175,13 @@ def handle_message(msg):
     text = (msg.get("text") or "").strip()
     if not chat or not text.startswith("/"):
         return
-
-    cmd = text.split()[0].split("@")[0].lower()
-    write_cmds = ("/publish", "/pause", "/resume", "/reset")
+    parts = text.split()
+    cmd = parts[0].split("@")[0].lower()
+    arg = parts[1] if len(parts) > 1 else ""
+    write_cmds = ("/publish", "/pause", "/resume", "/reset", "/jump")
 
     if cmd in write_cmds and uid not in ADMIN_IDS:
-        reply(chat,
-              "⛔ Эта команда только для администратора.\n\n"
-              "Добавь свой Telegram ID в переменную ADMIN_IDS в Railway "
-              "и перезапусти сервис. Узнать ID: @userinfobot")
+        reply(chat, "⛔ Команда только для администратора. Добавь свой Telegram ID в ADMIN_IDS в Railway.")
         return
 
     if cmd in ("/start", "/help"):
@@ -165,10 +193,37 @@ def handle_message(msg):
         reply(chat, ("✅ Опубликовано: " + info) if ok else ("❌ Не опубликовано: " + info))
         return
 
+    if cmd == "/jump":
+        if not arg:
+            reply(chat, "Использование: /jump 57  или  /jump edu_010\nДиапазон: 1–%d" % len(CONTENT_LIBRARY))
+            return
+        idx = find_index(arg)
+        if idx is None:
+            reply(chat, "Не нашёл пост «%s». Число 1–%d или точный id из /list." % (arg, len(CONTENT_LIBRARY)))
+            return
+        post = jump_to(idx)
+        reply(chat,
+              "⏭ Позиция: пост %d/%d (%s).\nСледующим уйдёт он.\n\n"
+              "Чтобы после редеплоя стартовать отсюда, поставь в Railway:\n"
+              "CONTENT_START_FROM = %d" % (idx + 1, len(CONTENT_LIBRARY), post["id"], idx + 1))
+        return
+
+    if cmd == "/next":
+        with _lock:
+            st = load_state()
+        i = next_index(st)
+        if i >= len(CONTENT_LIBRARY):
+            reply(chat, "Все посты опубликованы. Следующий круг начнётся с поста 1. /reset — сбросить сейчас.")
+        else:
+            p = CONTENT_LIBRARY[i]
+            reply(chat, "➡️ Следующий: пост %d/%d (%s)\n\n%s\n\nДля редеплоя: CONTENT_START_FROM = %d"
+                  % (i + 1, len(CONTENT_LIBRARY), p["id"], p["text"], i + 1))
+        return
+
     if cmd == "/preview":
         with _lock:
-            state = load_state()
-        post = next_post(state)
+            st = load_state()
+        post = next_post(st)
         if post is None:
             reply(chat, "Все посты опубликованы. /reset — начать заново.")
         else:
@@ -177,8 +232,8 @@ def handle_message(msg):
 
     if cmd == "/list":
         with _lock:
-            state = load_state()
-        sent = set(state["sent_ids"])
+            st = load_state()
+        sent = set(st["sent_ids"])
         lines = ["📝 Библиотека постов:\n"]
         for item in CONTENT_LIBRARY:
             mark = "✅" if item["id"] in sent else "⏳"
@@ -191,64 +246,65 @@ def handle_message(msg):
 
     if cmd == "/stats":
         with _lock:
-            state = load_state()
+            st = load_state()
         total = len(CONTENT_LIBRARY)
-        done = len(state["sent_ids"])
-        status = "⏸ на паузе" if state["paused"] else "▶️ работает"
+        done = len(st["sent_ids"])
+        i = next_index(st)
+        status = "⏸ на паузе" if st["paused"] else "▶️ работает"
+        nxt = ("пост %d/%d (%s)" % (i + 1, total, CONTENT_LIBRARY[i]["id"])) if i < total else "все опубликованы"
+        rec = i + 1 if i < total else 1
         reply(chat,
               "📊 Статистика\n\n"
               "Канал: " + (CHANNEL_ID or "не задан") + "\n"
               "Постов в библиотеке: " + str(total) + "\n"
               "Опубликовано: " + str(done) + "\n"
               "Осталось: " + str(max(0, total - done)) + "\n"
-              "Последний пост: " + str(state["last_sent"] or "—") + "\n"
+              "Следующий: " + nxt + "\n"
+              "Последний пост: " + str(st["last_sent"] or "—") + "\n"
               "Расписание: " + ", ".join(POST_TIMES) + " (" + TZ_NAME + ")\n"
-              "Статус: " + status)
+              "Статус: " + status + "\n\n"
+              "Чтобы после редеплоя продолжить с этого места:\n"
+              "CONTENT_START_FROM = " + str(rec))
         return
 
     if cmd == "/pause":
         with _lock:
-            state = load_state()
-            state["paused"] = True
-            save_state(state)
+            st = load_state()
+            st["paused"] = True
+            save_state(st)
         reply(chat, "⏸ Автопостинг остановлен. /resume — возобновить.")
         return
 
     if cmd == "/resume":
         with _lock:
-            state = load_state()
-            state["paused"] = False
-            save_state(state)
+            st = load_state()
+            st["paused"] = False
+            save_state(st)
         reply(chat, "▶️ Автопостинг возобновлён.")
         return
 
     if cmd == "/reset":
         with _lock:
-            state = load_state()
-            state["sent_ids"] = []
-            save_state(state)
+            st = load_state()
+            st["sent_ids"] = []
+            save_state(st)
         reply(chat, "↩️ Список сброшен. Следующим уйдёт первый пост библиотеки.")
         return
 
     reply(chat, "Не знаю такой команды 🤍\n\n" + HELP)
 
 
-# ─────────── ПРИЁМ КОМАНД ───────────
 def poll_loop():
     if not BOT_TOKEN:
         log.error("CONTENT_BOT_TOKEN не задан — команды работать не будут")
         return
-
     me = tg("getMe")
     if me.get("ok"):
         log.info("Контент-бот: @%s", me["result"].get("username"))
     else:
         log.error("Токен контент-бота невалиден: %s", me.get("description"))
         return
-
-    # у этого бота не должно быть вебхука, иначе getUpdates вернёт конфликт
     tg("deleteWebhook", {"drop_pending_updates": False})
-
     offset = None
     log.info("Приём команд включён")
     while True:
@@ -269,13 +325,31 @@ def poll_loop():
                 log.error("Ошибка обработчика: %s", e)
 
 
-# ─────────── ЗАПУСК ───────────
+def seed_from_env():
+    if not START_FROM:
+        return
+    with _lock:
+        st = load_state()
+        if st["sent_ids"]:
+            log.info("Состояние найдено (%d постов) — CONTENT_START_FROM игнорируется", len(st["sent_ids"]))
+            return
+    idx = find_index(START_FROM)
+    if idx is None:
+        log.warning("CONTENT_START_FROM=%s не распознан (нужно 1–%d или id)", START_FROM, len(CONTENT_LIBRARY))
+        return
+    post = jump_to(idx)
+    log.info("Старт с поста %d/%d (%s) по CONTENT_START_FROM", idx + 1, len(CONTENT_LIBRARY), post["id"])
+
+
 def main():
     log.info("=== content_bot запускается ===")
     log.info("Канал: %s", CHANNEL_ID or "НЕ ЗАДАН")
     log.info("Токен: %s", ("***" + BOT_TOKEN[-6:]) if BOT_TOKEN else "НЕ ЗАДАН")
     log.info("Админы: %s", sorted(ADMIN_IDS) if ADMIN_IDS else "НЕ ЗАДАНЫ")
     log.info("Постов в библиотеке: %s", len(CONTENT_LIBRARY))
+    log.info("CONTENT_START_FROM: %s", START_FROM or "не задан")
+
+    seed_from_env()
 
     if PUBLISH_ON_START:
         log.info("PUBLISH_ON_START=1 — публикую сразу")
@@ -293,7 +367,10 @@ def main():
     scheduler.start()
     log.info("Планировщик запущен: %s (%s)", POST_TIMES, TZ_NAME)
 
-    threading.Thread(target=poll_loop, daemon=True).start()
+    if ENABLE_COMMANDS:
+        threading.Thread(target=poll_loop, daemon=True).start()
+    else:
+        log.info("ENABLE_COMMANDS=0 — приём команд выключен")
 
     try:
         while True:
