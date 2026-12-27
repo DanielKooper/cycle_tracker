@@ -26,6 +26,7 @@ PUBLISH_ON_START = os.environ.get("PUBLISH_ON_START", "0").strip() == "1"
 TZ_NAME = os.environ.get("TZ_NAME", "Europe/Moscow").strip()
 START_FROM = os.environ.get("CONTENT_START_FROM", "").strip()
 ENABLE_COMMANDS = os.environ.get("ENABLE_COMMANDS", "1").strip() != "0"
+STATE_CHAT_ID = os.environ.get("STATE_CHAT_ID", "").strip()
 
 ADMIN_IDS = set()
 for _p in os.environ.get("ADMIN_IDS", "").replace(";", ",").split(","):
@@ -51,18 +52,61 @@ except Exception:
     ]
 
 
+def _state_defaults(d):
+    if not isinstance(d, dict):
+        return None
+    d.setdefault("sent_ids", [])
+    d.setdefault("paused", False)
+    d.setdefault("last_sent", None)
+    return d
+
+
+def tg_read_state():
+    if not STATE_CHAT_ID or not BOT_TOKEN:
+        return None
+    try:
+        res = tg("getChat", {"chat_id": STATE_CHAT_ID})
+        if not res.get("ok"):
+            return None
+        pin = (res.get("result") or {}).get("pinned_message") or {}
+        txt = pin.get("text") or ""
+        if not txt.startswith("{"):
+            return None
+        return _state_defaults(json.loads(txt))
+    except Exception:
+        return None
+
+
+def tg_write_state(state):
+    if not STATE_CHAT_ID or not BOT_TOKEN:
+        return
+    try:
+        text = json.dumps(state, ensure_ascii=False)
+        res = tg("sendMessage", {"chat_id": STATE_CHAT_ID, "text": text,
+                                 "disable_notification": True})
+        if res.get("ok"):
+            mid = res["result"]["message_id"]
+            tg("pinChatMessage", {"chat_id": STATE_CHAT_ID, "message_id": mid,
+                                  "disable_notification": True})
+    except Exception as e:
+        log.error("tg_write_state: %s", e)
+
+
 def load_state():
+    # 1) локальный файл (быстро)
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            raise ValueError("bad state")
-        data.setdefault("sent_ids", [])
-        data.setdefault("paused", False)
-        data.setdefault("last_sent", None)
-        return data
+            d = _state_defaults(json.load(f))
+        if d and d["sent_ids"]:
+            return d
     except Exception:
-        return {"sent_ids": [], "paused": False, "last_sent": None}
+        pass
+    # 2) закреплённое сообщение в Telegram (переживает редеплой)
+    d = tg_read_state()
+    if d:
+        log.info("Состояние восстановлено из Telegram: %d постов", len(d["sent_ids"]))
+        return d
+    return {"sent_ids": [], "paused": False, "last_sent": None}
 
 
 def save_state(state):
@@ -73,7 +117,8 @@ def save_state(state):
             json.dump(state, f, ensure_ascii=False, indent=2)
         os.replace(tmp, STATE_FILE)
     except Exception as e:
-        log.error("Не удалось сохранить состояние: %s", e)
+        log.error("Не удалось сохранить состояние локально: %s", e)
+    tg_write_state(state)
 
 
 def tg(method, payload=None, timeout=30):

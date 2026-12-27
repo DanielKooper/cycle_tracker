@@ -557,5 +557,48 @@ def esc_url(s):
 
 threading.Thread(target=sync_menu_button, daemon=True).start()
 
+# ═══════════ RENDER: здоровье, вебхук, контент-бот, keep-alive ═══════════
+import threading
+
+@app.get("/api/health")
+def api_health():
+    return jsonify(ok=True, status="alive", build=BUILD)
+
+
+@app.get("/api/setwebhook")
+def api_setwebhook():
+    base = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if not base:
+        return jsonify(ok=False, error="RENDER_EXTERNAL_URL пустой — открой этот адрес на самом Render"), 400
+    url = base + "/api/telegram"
+    res = tg("setWebhook", {"url": url, "secret_token": HOOK_SECRET,
+                            "allowed_updates": ["message", "callback_query", "pre_checkout_query"]})
+    return jsonify(ok=bool(res.get("ok")), url=url, telegram=res)
+
+
+def _keep_alive():
+    base = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if not base:
+        return
+    while True:
+        time.sleep(600)  # каждые 10 минут
+        try:
+            urllib.request.urlopen(base + "/api/health", timeout=20)
+        except Exception:
+            pass
+
+
+if os.environ.get("RENDER_EXTERNAL_URL"):
+    threading.Thread(target=_keep_alive, daemon=True).start()
+
+if os.environ.get("RUN_CONTENT", "1") == "1":
+    def _run_content():
+        try:
+            import content_bot
+            content_bot.main()
+        except Exception as e:
+            app.logger.error("content_bot упал: %s", e)
+    threading.Thread(target=_run_content, daemon=True).start()
+    
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
