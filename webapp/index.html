@@ -1,4 +1,4 @@
-<!-- webapp/index.html · Bloom v3.1 — редактирование данных профиля + живое кольцо + окончание менструации -->
+<!-- webapp/index.html · Bloom v3.2 — живое кольцо · окончание менструации · профиль · синхронизация партнёра -->
 <!DOCTYPE html>
 <html lang="ru" data-theme="nocturne" data-density="cozy">
 <head>
@@ -173,6 +173,9 @@ select.input{appearance:none;cursor:pointer;background-image:linear-gradient(45d
 .pring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:800}
 .pname{font-weight:800;font-size:.95rem;overflow-wrap:anywhere}
 .pmeta{font-size:.72rem;color:var(--mut);font-weight:600;margin-top:2px}
+.syncbadge{display:inline-flex;align-items:center;gap:5px;font-size:.64rem;font-weight:800;padding:3px 8px;border-radius:99px;margin-top:4px}
+.syncbadge.live{background:color-mix(in srgb,var(--ok) 18%,var(--surf2));color:var(--ok)}
+.syncbadge.static{background:var(--surf2);color:var(--mut);border:1px solid var(--line)}
 .care{background:var(--accSoft);border-radius:16px;padding:12px 13px}
 .care h4{font-size:.76rem;font-weight:800;color:var(--accInk);margin-bottom:7px}
 .care li{list-style:none;font-size:.8rem;font-weight:600;padding:3px 0;line-height:1.45}
@@ -419,13 +422,13 @@ var CARE_PLUS={
  uk:{menstrual:['Завари імбирний чай 🍵','Увімкни її серіал 🛋️'],follicular:['Сплануйте міні-пригоду 🗺️','Запитай про її цілі 🏔️'],fertile:['Вечір без телефонів 🕯️','Скажи, чим пишаєшся 💌'],ovulation:['День для важливого рішення 💍','Прогулянка в новому місці 📸'],luteal:['Візьми вечерю на себе 🍜','Тихий вечір 🕯️'],late:['Купи тест без тиску 🧪','Ти поруч за будь-якого результату 🫂']}
 };
 
-var DEF={v:3,demo:false,onboarded:false,code:null,channelHidden:false,
+var DEF={v:3,demo:false,onboarded:false,code:null,channelHidden:false,syncCode:null,
  settings:{name:'',cycleLen:28,periodLen:5,cycleMode:'auto',periodMode:'auto',theme:'nocturne',density:'cozy',
-   motion:true,blur:true,glow:100,bg:100,ringW:14,ringFit:78,ringCap:300,font:100,tipsLang:'ru',shareLibido:false},
+   motion:true,blur:true,glow:100,bg:100,ringW:14,ringFit:78,ringCap:300,font:100,tipsLang:'ru',shareLibido:false,shareSync:true},
  periods:[],logs:{},intimacy:[],partners:[],views:[],plus:{packs:[]}};
 var DB,UI={tab:'today',calY:today().getFullYear(),calM:today().getMonth(),q:'',types:[],sort:'new',
  selMode:false,sel:{},draft:null,editId:null,selDate:null,endDraft:null,perDraft:null,profile:null,importData:null,
- ob:0,obd:{name:'',date:fmt(today()),cycle:28,period:5},undo:null,busy:null,channel:'',confirm:null,dragView:null};
+ ob:0,obd:{name:'',date:fmt(today()),cycle:28,period:5},undo:null,busy:null,channel:'',confirm:null,dragView:null,syncTimer:null};
 var RING={size:0,ro:null,raf:0};
 
 function blank(){return clone(DEF);}
@@ -476,7 +479,6 @@ function seed(){
   return d;
 }
 
-/* ── математика цикла ── */
 function pLen(p,defP){if(p.end){var n=diff(parse(p.start),parse(p.end))+1;if(n>=1&&n<=15)return n;}return clamp(+p.len||defP,1,15);}
 function statsOf(list,defC,defP){
   var arr=(list||[]).filter(function(p){return p&&p.start;}).slice().sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;});
@@ -539,7 +541,6 @@ function findPeriod(id){return DB.periods.filter(function(p){return p.id===id;})
 function sortedPeriods(){return DB.periods.slice().sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;});}
 function lastPeriod(){var a=sortedPeriods();return a.length?a[a.length-1]:null;}
 
-/* ── кольцо ── */
 function ringSVG(size,stroke,prog,per){
   var r=(size-stroke)/2,c=2*Math.PI*r,off=c*(1-clamp(prog,0,1));
   return '<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+
@@ -585,7 +586,6 @@ window.addEventListener('resize',scheduleRing);
 window.addEventListener('orientationchange',function(){setTimeout(scheduleRing,140);});
 if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',scheduleRing);
 
-/* ── тост и шторки ── */
 function toast(msg,act){
   var t=$('#toast');
   t.innerHTML='<span>'+esc(msg)+'</span>'+(act?'<button class="tact" data-a="undo">'+esc(act)+'</button>':'');
@@ -602,7 +602,6 @@ function copyTxt(txt,msg){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(fb);else fb();
 }
 
-/* ── записи журнала ── */
 function entries(){
   var out=[];
   DB.periods.forEach(function(p){var L=pLen(p,DB.settings.periodLen);
@@ -648,7 +647,6 @@ function jrow(e){
    '<div class="jdate">'+fNice(parse(e.date))+'<div class="dots">'+dots+'</div></div></div>';
 }
 
-/* ── сегодня ── */
 function renderToday(){
   var st=myStats(),m=model(st),t=today(),h='';
   h+='<div class="greet">'+(DB.settings.name?'Привет, '+esc(DB.settings.name)+' 👋':'Привет 👋')+'</div><h1 class="title">'+fFull(t)+'</h1>';
@@ -716,7 +714,6 @@ function channelCard(){
    '<button class="btn btn-p btn-sm" data-a="channel">Открыть</button></div>';
 }
 
-/* ── календарь ── */
 function renderCal(){
   var st=myStats(),t=today(),y=UI.calY,mo=UI.calM,first=new Date(y,mo,1),last=new Date(y,mo+1,0),shift=(first.getDay()+6)%7;
   var preds=predStarts(st,10),imap={};
@@ -754,7 +751,6 @@ function renderCal(){
   $('#t-cal').innerHTML=h;
 }
 
-/* ── журнал ── */
 function renderJournal(){
   var h='<div class="card"><div class="sec">📓 Журнал<span class="cnt" id="jcount"></span></div>'+
    '<div class="search">🔍<input id="jq" placeholder="Поиск по записям и заметкам…" value="'+esc(UI.q)+'" data-in="q">'+
@@ -790,23 +786,60 @@ function updateList(){
   el.innerHTML=arr.slice(0,200).map(jrow).join('');
 }
 
-/* ── партнёр ── */
 function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}
-function shareLink(){
+function snapshot(){
   var st=myStats(),last=st.list.slice(-3);
   var p={v:3,n:DB.settings.name||'Она',c:st.avgC,p:st.avgP,
     s:last.map(function(x){return x.start;}),L:last.map(function(x){return pLen(x,DB.settings.periodLen);})};
   if(DB.settings.shareLibido){var l=libidoToday();if(l)p.l=l;}
+  return p;
+}
+function shareLink(){
+  var p=snapshot();
+  if(DB.syncCode)p.k=DB.syncCode;
   return location.origin+location.pathname+'#p='+enc(p);
+}
+function pushSync(){
+  var init=TG&&TG.initData?TG.initData:'';
+  if(!apiBase()||!init||!DB.settings.shareSync)return;
+  clearTimeout(UI.syncTimer);
+  UI.syncTimer=setTimeout(function(){
+    fetch(apiBase()+'/api/sync/push',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({initData:init,snapshot:snapshot()})})
+     .then(function(r){return r.json();})
+     .then(function(j){if(j&&j.ok&&j.code){DB.syncCode=j.code;save();}})
+     .catch(function(){});
+  },800);
+}
+function refreshPartner(id){
+  var x=DB.partners.filter(function(p){return p.id===id;})[0];
+  if(!x||!x.p.k){toast('У этой ссылки нет кода синхронизации — попроси новую');return;}
+  fetch(apiBase()+'/api/sync/get?code='+encodeURIComponent(x.p.k))
+   .then(function(r){return r.json();})
+   .then(function(j){
+     if(j&&j.ok&&j.snapshot){x.p=j.snapshot;x.updated=j.t;save();renderPartner();toast('Календарь партнёра обновлён 🔄');haptic('ok');}
+     else toast('Пока нет свежих данных');
+   }).catch(function(){toast('Сервер недоступен 📡');});
+}
+function refreshAllPartners(){
+  if(!apiBase())return;
+  DB.partners.forEach(function(x){
+    if(!x.p.k)return;
+    fetch(apiBase()+'/api/sync/get?code='+encodeURIComponent(x.p.k))
+     .then(function(r){return r.json();})
+     .then(function(j){if(j&&j.ok&&j.snapshot){x.p=j.snapshot;x.updated=j.t;save();if(UI.tab==='partner')renderPartner();}})
+     .catch(function(){});
+  });
 }
 function addPartner(raw,silent){
   try{
     var s=String(raw).trim(),i=s.indexOf('#p=');if(i>=0)s=s.slice(i+3);
     var p=dec(s);if(!p||!Array.isArray(p.s)||!p.s.length)throw 0;
     var key=p.n+'|'+p.s.join(',');
-    if(DB.partners.some(function(x){return x.key===key;})){if(!silent)toast('Уже подключён 💞');return true;}
-    DB.partners.push({id:uid(),key:key,p:p});save();
+    var existing=DB.partners.filter(function(x){return x.key===key||(p.k&&x.p.k===p.k);})[0];
+    if(existing){existing.p=p;existing.updated=Date.now()/1000|0;save();if(!silent)toast('Данные партнёра обновлены 💞');return true;}
+    DB.partners.push({id:uid(),key:key,p:p,updated:Date.now()/1000|0});save();
     if(!silent){toast('Партнёр подключён 💞');haptic('ok');}
     return true;
   }catch(e){if(!silent)toast('Не похоже на код-ссылку 🤔');return false;}
@@ -825,7 +858,10 @@ function renderPartner(){
    '<div class="row"><button class="btn btn-s" data-a="pcopy">📋 Скопировать</button><button class="btn btn-p" data-a="pshare">💬 Отправить</button></div>'+
    '<div class="lock">🔒<div class="tiny"><b>Интимные записи не передаются никогда.</b> В ссылке только даты цикла, длительность и фаза.</div></div>'+
    '<div class="sw" style="margin-top:6px"><div><div class="t">Показывать уровень желания</div><div class="s">Только сегодняшнее значение 1–5, без истории</div></div>'+
-   '<button class="toggle'+(DB.settings.shareLibido?' on':'')+'" data-a="tglibido"></button></div></div>';
+   '<button class="toggle'+(DB.settings.shareLibido?' on':'')+'" data-a="tglibido"></button></div>'+
+   '<div class="sw"><div><div class="t">Синхронизировать календарь</div><div class="s">Партнёр видит свежие даты автоматически</div></div>'+
+   '<button class="toggle'+(DB.settings.shareSync?' on':'')+'" data-a="tgsync"></button></div>'+
+   '<p class="tiny" style="margin-top:8px">'+(DB.syncCode?'Код синхронизации активен — партнёр получает обновления.':'Отправь ссылку один раз, чтобы включить синхронизацию.')+'</p></div>';
   h+='<div class="card"><div class="sec">➕ Подключить партнёра</div><input class="input" id="pin" placeholder="Вставь код-ссылку партнёра…">'+
    '<div style="height:9px"></div><button class="btn btn-s" data-a="padd">Подключить</button></div>';
   h+='<div class="card"><div class="sec">🌍 Язык советов</div><div class="chips">'+
@@ -839,8 +875,12 @@ function renderPartner(){
       var meta=m&&!m.future?(m.inP?'🌸 Менструация · день '+(diff(m.span.s,today())+1)
         :(m.late>0?'Задержка '+days(m.late):P.i+' '+P.n+(m.until>0?' · через '+m.until+' дн':''))):'Ждём данных';
       var rr=m&&!m.future?ringSVG(58,6,m.progress,m.inP)+'<b>'+(m.inP?'🌸':(m.late>0?'⏳':m.cd))+'</b>':'<b>🌸</b>';
+      var sync=x.p.k?'<span class="syncbadge live">🔄 live</span>':'<span class="syncbadge static">статичная ссылка</span>';
+      var upd=x.updated?' · '+new Date(x.updated*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
       h+='<div class="card pcard"><div class="ptop"><div class="pring">'+rr+'</div>'+
-        '<div style="min-width:0"><div class="pname">'+esc(x.p.n)+'</div><div class="pmeta">'+esc(meta)+'</div></div>'+
+        '<div style="min-width:0"><div class="pname">'+esc(x.p.n)+'</div><div class="pmeta">'+esc(meta)+'</div>'+
+        '<div>'+sync+'<span class="pmeta">'+esc(upd)+'</span></div></div>'+
+        (x.p.k?'<button class="ib" data-a="prefresh" data-id="'+x.id+'" title="Обновить">🔄</button>':'')+
         '<button class="px" data-a="pdel" data-id="'+x.id+'">✕</button></div>'+
         (x.p.l?'<div class="hbar"><div class="top"><span>🔥 Желание сегодня</span><b>'+x.p.l+'/5</b></div><div class="track"><div class="fill" style="width:'+(x.p.l*20)+'%;background:linear-gradient(90deg,var(--fer),var(--per))"></div></div></div>':'')+
         '<div class="care"><h4>'+(has('care')?'👑 Забота+':'💞 Как поддержать сейчас')+'</h4><ul>'+
@@ -851,7 +891,6 @@ function renderPartner(){
   $('#t-partner').innerHTML=h;animRings();
 }
 
-/* ── ещё ── */
 function slider(k,label,val,min,max,unit){
   return '<div class="ctl"><div class="lab">'+label+'<b id="v_'+k+'">'+val+unit+'</b></div>'+
    '<input type="range" min="'+min+'" max="'+max+'" value="'+val+'" data-in="'+k+'"></div>';
@@ -868,18 +907,17 @@ function packBtn(p){
 function profileCard(){
   var s=DB.settings,st=myStats(),lp=lastPeriod();
   var initial=(s.name||'B').trim().charAt(0).toUpperCase();
-  var h='<div class="card"><div class="sec">👤 Мои данные<span class="cnt">основа прогноза</span></div>'+
+  return '<div class="card"><div class="sec">👤 Мои данные<span class="cnt">основа прогноза</span></div>'+
    '<div class="profile"><div class="pav">'+esc(initial)+'</div>'+
    '<div style="min-width:0;flex:1"><div class="pname">'+esc(s.name||'Имя не указано')+'</div>'+
    '<div class="pmeta">Последнее начало: '+(lp?fFull(parse(lp.start)):'не отмечено')+'</div></div>'+
    '<button class="ib" data-a="profile" title="Изменить">✏️</button></div>'+
    '<div class="pfacts"><span class="pf">Цикл <b>'+st.avgC+' дн</b> '+(s.cycleMode==='manual'?'· вручную':'· по истории')+'</span>'+
    '<span class="pf">Менструация <b>'+st.avgP+' дн</b> '+(s.periodMode==='manual'?'· вручную':'· авто')+'</span>'+
-   '<span class="pf">Советы <b>'+(LANGS.filter(function(l){return l[0]===s.tipsLang;})[0]||LANGS[0])[1].split(' ')[1]+'</b></span></div>'+
+   '<span class="pf">Синхр. <b>'+(DB.syncCode?'вкл':'выкл')+'</b></span></div>'+
    '<div style="height:11px"></div><button class="btn btn-p" data-a="profile">⚙️ Изменить имя, цикл и даты</button>'+
    '<div style="height:9px"></div><div class="row"><button class="btn btn-g btn-sm" data-a="reonboard">↻ Пройти настройку заново</button>'+
    '<button class="btn btn-s btn-sm" data-a="pfdefaults">Значения по умолчанию</button></div></div>';
-  return h;
 }
 function renderMore(){
   var st=myStats(),m=model(st),h=profileCard();
@@ -975,11 +1013,10 @@ function renderMore(){
    '<button class="btn btn-s btn-sm" data-a="import">📤 Импорт</button></div>'+
    '<div style="height:9px"></div><button class="btn btn-g btn-sm" data-a="privacy">Приватность</button>'+
    '<div style="height:9px"></div><button class="btn btn-d btn-sm" data-a="reset">🗑 Сбросить все данные</button></div>';
-  h+='<div class="card"><p class="tiny">Bloom v3.1 · цикл и близость<br>Данные хранятся только на твоём устройстве. Прогнозы справочные и не заменяют консультацию врача.</p></div>';
+  h+='<div class="card"><p class="tiny">Bloom v3.2 · цикл и близость<br>Данные хранятся только на твоём устройстве. Прогнозы справочные и не заменяют консультацию врача.</p></div>';
   $('#t-more').innerHTML=h;animRings();
 }
 
-/* ── профиль: редактирование данных первого входа ── */
 function openProfile(){
   var s=DB.settings,lp=lastPeriod();
   UI.profile={name:s.name||'',cycleLen:s.cycleLen,periodLen:s.periodLen,
@@ -1062,12 +1099,11 @@ function applyProfile(d){
     DB.periods.push({id:uid(),start:d.lastStart,len:s.periodLen,end:null});
   }
   DB.demo=false;DB.onboarded=true;
-  save();applyLook();closeSheet();renderAll();
-  UI.undo=function(){DB.settings=snap.settings;DB.periods=snap.periods;save();applyLook();renderAll();};
+  save();applyLook();closeSheet();renderAll();pushSync();
+  UI.undo=function(){DB.settings=snap.settings;DB.periods=snap.periods;save();applyLook();renderAll();pushSync();};
   toast('Данные обновлены 🌸','Отменить');haptic('ok');
 }
 
-/* ── шторки дня и менструации ── */
 function openDay(ds){
   UI.selDate=ds;
   var dt=parse(ds),st=myStats(),ph=phaseAt(dt,st),P=ph?PH[ph]:null,b=baseAt(dt,st),cd=b?diff(b,dt)+1:null;
@@ -1256,7 +1292,7 @@ function openPrivacy(){
   openSheet(head('🔒 Приватность')+'<p style="font-weight:600;line-height:1.65;font-size:.87rem">'+
    'Все записи — цикл, самочувствие и близость — хранятся <b>только на твоём устройстве</b>. Аккаунтов и облака нет.<br><br>'+
    'Партнёр получает лишь снимок цикла из ссылки, которую ты отправила вручную: даты, длительность, фаза и советы. <b>Секс, желание, соло, дискомфорт и заметки не передаются никогда.</b><br><br>'+
-   'Уровень желания можно включить отдельным переключателем — тогда передаётся только сегодняшнее число 1–5, без истории.</p>'+
+   'Синхронизация передаёт только этот снимок по защищённому коду. Уровень желания можно включить отдельным переключателем — тогда передаётся только сегодняшнее число 1–5, без истории.</p>'+
    '<div style="height:14px"></div><button class="btn btn-s" data-a="close">Закрыть</button>');
 }
 function openConfirm(kind,id){
@@ -1275,7 +1311,6 @@ function openViewSave(){
    '<button class="btn btn-p" data-a="vsaveok">Сохранить</button>');
 }
 
-/* ── экспорт / импорт ── */
 function exportJSON(){return JSON.stringify(DB,null,2);}
 function doShare(data){
   try{
@@ -1348,7 +1383,6 @@ function readImportFile(file){
   r.readAsText(file);
 }
 
-/* ── оплата ── */
 function apiBase(){return (location.protocol==='http:'||location.protocol==='https:')?location.origin:'';}
 function buy(pack){
   if(UI.busy)return;
@@ -1415,7 +1449,6 @@ function celebrate(){
   })(t0);
 }
 
-/* ── PDF ── */
 function reportHTML(){
   var st=myStats();
   var rows=st.list.map(function(p){var d=parse(p.start),L=pLen(p,DB.settings.periodLen);
@@ -1438,27 +1471,25 @@ function reportText(){
 }
 function pdfReport(){
   if(!has('pdf')){openPlus();return;}
-  var html=reportHTML(),printed=false;
+  var html=reportHTML();
   try{
     var f=document.createElement('iframe');
     f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
     document.body.appendChild(f);
     var doc=f.contentWindow.document;doc.open();doc.write(html);doc.close();
     setTimeout(function(){
-      try{f.contentWindow.focus();f.contentWindow.print();printed=true;toast('Выбери «Сохранить как PDF» 🖨');}
+      try{f.contentWindow.focus();f.contentWindow.print();toast('Выбери «Сохранить как PDF» 🖨');}
       catch(e){openReportFallback();}
       setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},3000);
     },220);
   }catch(e){openReportFallback();}
 }
 function openReportFallback(){
-  var html=reportHTML();
   openSheet(head('🖨 Отчёт для врача')+'<p class="muted" style="margin-bottom:13px">Печать в этом окне недоступна. Отправь отчёт файлом или скопируй текстом.</p>'+
    '<button class="btn btn-p" data-a="reportshare">📤 Поделиться отчётом</button><div style="height:9px"></div>'+
    '<button class="btn btn-s" data-a="reportcopy">📋 Скопировать текстом</button>');
 }
 
-/* ── вид и навигация ── */
 function applyLook(){
   var s=DB.settings,r=document.documentElement;
   r.setAttribute('data-theme',s.theme);r.setAttribute('data-density',s.density);
@@ -1494,7 +1525,6 @@ function obGo(n){
   var d=document.querySelectorAll('.odots i');for(var j=0;j<d.length;j++)d[j].classList.toggle('on',j===UI.ob);
 }
 
-/* ── события ── */
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),v=el.getAttribute('data-v'),d=el.getAttribute('data-d'),id=el.getAttribute('data-id');
@@ -1514,7 +1544,6 @@ document.addEventListener('click',function(ev){
    case 'cprev': {var p=new Date(UI.calY,UI.calM-1,1);UI.calY=p.getFullYear();UI.calM=p.getMonth();renderCal();break;}
    case 'cnext': {var n=new Date(UI.calY,UI.calM+1,1);UI.calY=n.getFullYear();UI.calM=n.getMonth();renderCal();break;}
    case 'cnow': UI.calY=today().getFullYear();UI.calM=today().getMonth();renderCal();break;
-   /* профиль */
    case 'profile': openProfile();break;
    case 'pfstep': {
      if(!UI.profile)break;
@@ -1532,7 +1561,7 @@ document.addEventListener('click',function(ev){
    case 'pfsave': {if(UI.profile)applyProfile(UI.profile);break;}
    case 'pfdefaults': {
      if(UI.profile){UI.profile.cycleLen=28;UI.profile.periodLen=5;UI.profile.cycleMode='auto';UI.profile.periodMode='auto';drawProfile();toast('Значения по умолчанию');}
-     else{var s=DB.settings;s.cycleLen=28;s.periodLen=5;s.cycleMode='auto';s.periodMode='auto';save();renderAll();toast('Цикл 28 · менструация 5');}
+     else{var s=DB.settings;s.cycleLen=28;s.periodLen=5;s.cycleMode='auto';s.periodMode='auto';save();renderAll();pushSync();toast('Цикл 28 · менструация 5');}
      break;}
    case 'reonboard': {
      var lp=lastPeriod();
@@ -1542,12 +1571,11 @@ document.addEventListener('click',function(ev){
      for(var q2=0;q2<oi.length;q2++){var kk=oi[q2].getAttribute('data-in');
        if(kk==='obname')oi[q2].value=UI.obd.name;if(kk==='obcycle')oi[q2].value=UI.obd.cycle;if(kk==='obperiod')oi[q2].value=UI.obd.period;}
      closeSheet();obGo(0);$('#ob').classList.add('on');break;}
-   /* менструация */
    case 'peradd': {
      if(!d){toast('Выбери дату');break;}
      DB.periods=DB.periods.filter(function(x){return x.start!==d;});
      DB.periods.push({id:uid(),start:d,len:DB.settings.periodLen,end:null});
-     DB.demo=false;save();toast('Отмечено 🩸 Прогноз обновлён');haptic('ok');closeSheet();renderAll();break;}
+     DB.demo=false;save();toast('Отмечено 🩸 Прогноз обновлён');haptic('ok');closeSheet();renderAll();pushSync();break;}
    case 'perdel': openConfirm('period',id);break;
    case 'peredit': openPeriodEdit(id);break;
    case 'persave': {
@@ -1559,7 +1587,7 @@ document.addEventListener('click',function(ev){
        if(LL>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
      }
      pp.start=pd.start;pp.end=pd.end||null;pp.len=pd.end?diff(parse(pd.start),parse(pd.end))+1:pp.len;
-     save();closeSheet();renderAll();toast('Даты обновлены ✓');haptic('ok');break;}
+     save();closeSheet();renderAll();pushSync();toast('Даты обновлены ✓');haptic('ok');break;}
    case 'endopen': openEnd(id);break;
    case 'endquick': {
      if(!UI.endDraft)break;
@@ -1573,19 +1601,18 @@ document.addEventListener('click',function(ev){
      var Lset=diff(parse(pset.start),parse(d))+1;
      if(Lset<1){toast('Окончание раньше начала 🤔');haptic('err');break;}
      if(Lset>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
-     pset.end=d;pset.len=Lset;save();closeSheet();renderAll();toast('Менструация: '+days(Lset)+' 🏁');haptic('ok');break;}
+     pset.end=d;pset.len=Lset;save();closeSheet();renderAll();pushSync();toast('Менструация: '+days(Lset)+' 🏁');haptic('ok');break;}
    case 'endsave': {
      var ed=UI.endDraft,pe=findPeriod(ed.id);if(!pe)break;
      var Le=diff(parse(pe.start),parse(ed.date))+1;
      if(Le<1){toast('Окончание раньше начала 🤔');haptic('err');break;}
      if(Le>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
-     pe.end=ed.date;pe.len=Le;save();closeSheet();renderAll();toast('Отмечено: '+days(Le)+' 🏁');haptic('ok');break;}
+     pe.end=ed.date;pe.len=Le;save();closeSheet();renderAll();pushSync();toast('Отмечено: '+days(Le)+' 🏁');haptic('ok');break;}
    case 'endclear': {
      var pc=findPeriod(id);if(!pc)break;
-     var oldEnd=pc.end;pc.end=null;save();closeSheet();renderAll();
-     UI.undo=function(){var q=findPeriod(id);if(q){q.end=oldEnd;save();renderAll();}};
+     var oldEnd=pc.end;pc.end=null;save();closeSheet();renderAll();pushSync();
+     UI.undo=function(){var q=findPeriod(id);if(q){q.end=oldEnd;save();renderAll();pushSync();}};
      toast('Окончание убрано · снова оценка','Отменить');break;}
-   /* самочувствие */
    case 'wset': {UI.draft[el.getAttribute('data-k')]=(el.getAttribute('data-k')==='mood'?v:+v);
      var sib=el.parentNode.children;for(var i=0;i<sib.length;i++)sib[i].classList.toggle('on',sib[i]===el);break;}
    case 'wsym': {var s2=UI.draft.syms.indexOf(v);if(s2>=0)UI.draft.syms.splice(s2,1);else UI.draft.syms.push(v);el.classList.toggle('on');break;}
@@ -1595,7 +1622,6 @@ document.addEventListener('click',function(ev){
      save();closeSheet();renderAll();toast('День сохранён 💗');haptic('ok');break;}
    case 'welldel': {var dd=el.getAttribute('data-d'),old=DB.logs[dd];delete DB.logs[dd];save();closeSheet();renderAll();
      UI.undo=function(){DB.logs[dd]=old;save();renderAll();};toast('Запись удалена','Отменить');break;}
-   /* близость */
    case 'ikind': UI.draft.kind=v;drawInt();break;
    case 'iset': {var k2=el.getAttribute('data-k');UI.draft[k2]=(k2==='level'?+v:v);
      var sb=el.parentNode.children;for(var q=0;q<sb.length;q++)sb[q].classList.toggle('on',sb[q]===el);
@@ -1614,7 +1640,6 @@ document.addEventListener('click',function(ev){
    case 'idel': {var rid=id,rem=DB.intimacy.filter(function(x){return x.id===rid;});
      DB.intimacy=DB.intimacy.filter(function(x){return x.id!==rid;});save();closeSheet();renderAll();
      UI.undo=function(){DB.intimacy=DB.intimacy.concat(rem);save();renderAll();};toast('Запись удалена','Отменить');break;}
-   /* журнал */
    case 'ftype': {var t=el.getAttribute('data-t'),ix=UI.types.indexOf(t);
      if(ix>=0)UI.types.splice(ix,1);else UI.types.push(t);el.classList.toggle('on');updateList();break;}
    case 'qclear': UI.q='';renderJournal();break;
@@ -1627,25 +1652,26 @@ document.addEventListener('click',function(ev){
        if(eid.indexOf('per_')===0){var pid=eid.slice(4);DB.periods=DB.periods.filter(function(p){return p.id!==pid;});}
        else if(eid.indexOf('well_')===0)delete DB.logs[eid.slice(5)];
        else DB.intimacy=DB.intimacy.filter(function(x){return x.id!==eid;});});
-     UI.sel={};UI.selMode=false;save();renderAll();
-     UI.undo=function(){DB.periods=snap.periods;DB.logs=snap.logs;DB.intimacy=snap.intimacy;save();renderAll();};
+     UI.sel={};UI.selMode=false;save();renderAll();pushSync();
+     UI.undo=function(){DB.periods=snap.periods;DB.logs=snap.logs;DB.intimacy=snap.intimacy;save();renderAll();pushSync();};
      toast(ids.length+' '+plural(ids.length,'запись удалена','записи удалены','записей удалено'),'Отменить');break;}
    case 'view': {var vw=DB.views.filter(function(x){return x.id===id;})[0];if(vw){UI.q=vw.q;UI.types=vw.types.slice();UI.sort=vw.sort;renderJournal();toast('Вид «'+vw.name+'» применён');}break;}
    case 'vdel': ev.stopPropagation();openConfirm('view',id);break;
    case 'vsave': openViewSave();break;
    case 'vsaveok': {var nm=($('#vname').value||'').trim()||'Мой вид';
      DB.views.push({id:uid(),name:nm,q:UI.q,types:UI.types.slice(),sort:UI.sort});save();closeSheet();renderJournal();toast('Вид сохранён 📌');break;}
-   /* партнёр */
-   case 'pcopy': if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}copyTxt(shareLink(),'Код-ссылка скопирована 📋');break;
-   case 'pshare': {if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}
+   case 'pcopy': if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}pushSync();copyTxt(shareLink(),'Код-ссылка скопирована 📋');break;
+   case 'pshare': {if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}pushSync();
      var url='https://t.me/share/url?url='+encodeURIComponent(shareLink())+'&text='+encodeURIComponent('Мой цикл в Bloom 🌸 Открой — там видно, когда меня поддержать 💞');
      if(TG&&TG.openTelegramLink)TG.openTelegramLink(url);else copyTxt(shareLink(),'Ссылка скопирована 💌');break;}
-   case 'padd': {var val=$('#pin').value;if(!val.trim()){toast('Вставь код-ссылку');break;}if(addPartner(val))renderPartner();break;}
+   case 'padd': {var val=$('#pin').value;if(!val.trim()){toast('Вставь код-ссылку');break;}if(addPartner(val)){renderPartner();refreshAllPartners();}break;}
    case 'pdel': openConfirm('partner',id);break;
-   case 'tglibido': DB.settings.shareLibido=!DB.settings.shareLibido;save();renderPartner();
+   case 'prefresh': refreshPartner(id);break;
+   case 'tglibido': DB.settings.shareLibido=!DB.settings.shareLibido;save();renderPartner();pushSync();
      toast(DB.settings.shareLibido?'Желание сегодня будет видно партнёру':'Желание скрыто 🔒');break;
+   case 'tgsync': DB.settings.shareSync=!DB.settings.shareSync;save();if(DB.settings.shareSync)pushSync();renderPartner();
+     toast(DB.settings.shareSync?'Синхронизация включена 🔄':'Синхронизация выключена');break;
    case 'tlang': DB.settings.tipsLang=el.getAttribute('data-l');save();renderPartner();toast('Язык советов изменён 🌍');break;
-   /* оформление */
    case 'theme': DB.settings.theme=v;save();applyLook();renderMore();break;
    case 'density': DB.settings.density=v;save();applyLook();renderMore();RING.size=0;scheduleRing();break;
    case 'tg': {var kk2=el.getAttribute('data-k');DB.settings[kk2]=!DB.settings[kk2];save();applyLook();renderMore();break;}
@@ -1656,7 +1682,6 @@ document.addEventListener('click',function(ev){
      DB.settings.glow=60+Math.floor(Math.random()*90);DB.settings.bg=60+Math.floor(Math.random()*90);
      DB.settings.ringFit=64+Math.floor(Math.random()*30);
      save();applyLook();renderMore();RING.size=0;scheduleRing();toast('Новое настроение 🎲');break;
-   /* данные */
    case 'export': openExport();break;
    case 'sharefile': doShare(exportJSON());break;
    case 'downloadfile': doDownload(exportJSON());break;
@@ -1679,8 +1704,8 @@ document.addEventListener('click',function(ev){
        var incoming=UI.importData;
        if(!incoming){closeSheet();break;}
        var before=clone(DB);
-       DB=incoming;DB.demo=false;DB.onboarded=true;save();applyLook();closeSheet();setTab('today');
-       UI.undo=function(){DB=before;save();applyLook();renderAll();};
+       DB=incoming;DB.demo=false;DB.onboarded=true;save();applyLook();closeSheet();setTab('today');pushSync();
+       UI.undo=function(){DB=before;save();applyLook();renderAll();pushSync();};
        toast('Импортировано ✅','Отменить');haptic('ok');break;}
      closeSheet();
      if(c.kind==='reset'){try{localStorage.removeItem(LS);localStorage.removeItem('bloom_v2');}catch(err){}
@@ -1688,16 +1713,14 @@ document.addEventListener('click',function(ev){
      if(c.kind==='partner'){DB.partners=DB.partners.filter(function(x){return x.id!==c.id;});save();renderAll();toast('Партнёр удалён');}
      if(c.kind==='view'){DB.views=DB.views.filter(function(x){return x.id!==c.id;});save();renderAll();toast('Вид удалён');}
      if(c.kind==='period'){var rm=DB.periods.filter(function(x){return x.id===c.id;});
-       DB.periods=DB.periods.filter(function(x){return x.id!==c.id;});save();renderAll();
-       UI.undo=function(){DB.periods=DB.periods.concat(rm);save();renderAll();};toast('Менструация удалена','Отменить');}
+       DB.periods=DB.periods.filter(function(x){return x.id!==c.id;});save();renderAll();pushSync();
+       UI.undo=function(){DB.periods=DB.periods.concat(rm);save();renderAll();pushSync();};toast('Менструация удалена','Отменить');}
      break;}
    case 'startown': {DB=blank();DB.onboarded=false;save();UI.ob=0;UI.obd={name:'',date:fmt(today()),cycle:28,period:5};
      $('#obdate').value=fmt(today());obGo(0);$('#ob').classList.add('on');renderAll();break;}
-   /* plus */
    case 'buy': buy(el.getAttribute('data-pack'));break;
    case 'restore': sync(false);break;
    case 'pdf': pdfReport();break;
-   /* онбординг */
    case 'obnext': obGo(UI.ob+1);break;
    case 'obback': obGo(UI.ob-1);break;
    case 'obdone': {
@@ -1769,7 +1792,6 @@ document.addEventListener('drop',function(e){
   save();UI.dragView=null;renderJournal();toast('Порядок видов обновлён');haptic('ok');
 });
 
-/* ── старт ── */
 (function init(){
   DB=load();
   if(!DB){DB=seed();save();}
@@ -1789,6 +1811,8 @@ document.addEventListener('drop',function(e){
   }
   setTab(UI.tab);
   sync(true);
+  refreshAllPartners();
+  pushSync();
   setTimeout(function(){RING.size=0;layoutRing(false);},260);
 })();
 })();

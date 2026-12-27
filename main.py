@@ -600,5 +600,39 @@ if os.environ.get("RUN_CONTENT", "1") == "1":
             app.logger.error("content_bot упал: %s", e)
     threading.Thread(target=_run_content, daemon=True).start()
     
+    # ═══════════ СИНХРОНИЗАЦИЯ ПАРТНЁРА ═══════════
+SYNC_PATH = os.path.join(DATA_DIR, "sync.json")
+
+def sync_code(uid):
+    return hmac.new(BOT_TOKEN.encode(), ("bloom-sync:%s" % uid).encode(), hashlib.sha256).hexdigest()[:16]
+
+def sync_store():
+    return _load(SYNC_PATH)
+
+@app.post("/api/sync/push")
+def api_sync_push():
+    body = request.get_json(silent=True) or {}
+    user = verify(body.get("initData", ""))
+    if not user:
+        return jsonify(ok=False, error="auth"), 401
+    snap = body.get("snapshot") or {}
+    if not isinstance(snap.get("s"), list) or not snap["s"]:
+        return jsonify(ok=False, error="bad_snapshot"), 400
+    code = sync_code(user["id"])
+    with _lock:
+        store = sync_store()
+        store[code] = {"snapshot": snap, "t": int(time.time())}
+        _save(SYNC_PATH, store)
+    return jsonify(ok=True, code=code)
+
+@app.get("/api/sync/get")
+def api_sync_get():
+    code = (request.args.get("code") or "").strip()
+    store = sync_store()
+    item = store.get(code)
+    if not item:
+        return jsonify(ok=False, error="not_found"), 404
+    return jsonify(ok=True, snapshot=item["snapshot"], t=item["t"])
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
