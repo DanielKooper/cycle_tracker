@@ -800,17 +800,31 @@ function shareLink(){
   if(DB.syncCode)p.k=DB.syncCode;
   return location.origin+location.pathname+'#p='+enc(p);
 }
-function pushSync(){
+function pushSync(quiet){
   var init=TG&&TG.initData?TG.initData:'';
-  if(!apiBase()||!init||!DB.settings.shareSync)return;
+  if(!DB.settings.shareSync)return;
+  if(!apiBase()){if(!quiet)toast('Синхронизация доступна в онлайн-версии');return;}
+  if(!init){if(!quiet)toast('Открой Bloom кнопкой 🌸 внутри Telegram — иначе сервер не выдаст код');return;}
   clearTimeout(UI.syncTimer);
   UI.syncTimer=setTimeout(function(){
     fetch(apiBase()+'/api/sync/push',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({initData:init,snapshot:snapshot()})})
-     .then(function(r){return r.json();})
-     .then(function(j){if(j&&j.ok&&j.code){DB.syncCode=j.code;save();}})
-     .catch(function(){});
-  },800);
+     .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};}).catch(function(){return {s:r.status,j:{}};});})
+     .then(function(res){
+       if(res.j&&res.j.ok&&res.j.code){DB.syncCode=res.j.code;save();if(UI.tab==='partner')renderPartner();}
+       else if(!quiet)toast('Сервер не сохранил снимок (HTTP '+res.s+') — проверь эндпоинты в main.py');
+     })
+     .catch(function(){if(!quiet)toast('Нет связи с сервером 📡');});
+  },400);
+}
+function withSyncCode(cb){
+  if(DB.syncCode){cb();return;}
+  pushSync(true);
+  var tries=0;
+  var t=setInterval(function(){
+    tries++;
+    if(DB.syncCode||tries>8){clearInterval(t);cb();}
+  },250);
 }
 function refreshPartner(id){
   var x=DB.partners.filter(function(p){return p.id===id;})[0];
@@ -885,6 +899,7 @@ function renderPartner(){
         (x.p.l?'<div class="hbar"><div class="top"><span>🔥 Желание сегодня</span><b>'+x.p.l+'/5</b></div><div class="track"><div class="fill" style="width:'+(x.p.l*20)+'%;background:linear-gradient(90deg,var(--fer),var(--per))"></div></div></div>':'')+
         '<div class="care"><h4>'+(has('care')?'👑 Забота+':'💞 Как поддержать сейчас')+'</h4><ul>'+
         careTips(ph).map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ul></div></div>';
+            h+='<p class="tiny" style="margin-top:8px">🔄 live горит, когда партнёр прислал ссылку из обновлённого приложения и его сервер сохранил снимок. У старых ссылок кода нет — календарь по ним обновляется только новой ссылкой.</p>';
     });
     if(!has('care'))h+='<button class="btn btn-g" data-a="plus">💞 Забота+ · больше советов · 75 ⭐</button>';
   }
@@ -1660,10 +1675,13 @@ document.addEventListener('click',function(ev){
    case 'vsave': openViewSave();break;
    case 'vsaveok': {var nm=($('#vname').value||'').trim()||'Мой вид';
      DB.views.push({id:uid(),name:nm,q:UI.q,types:UI.types.slice(),sort:UI.sort});save();closeSheet();renderJournal();toast('Вид сохранён 📌');break;}
-   case 'pcopy': if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}pushSync();copyTxt(shareLink(),'Код-ссылка скопирована 📋');break;
-   case 'pshare': {if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}pushSync();
-     var url='https://t.me/share/url?url='+encodeURIComponent(shareLink())+'&text='+encodeURIComponent('Мой цикл в Bloom 🌸 Открой — там видно, когда меня поддержать 💞');
-     if(TG&&TG.openTelegramLink)TG.openTelegramLink(url);else copyTxt(shareLink(),'Ссылка скопирована 💌');break;}
+   case 'pcopy': if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}
+     withSyncCode(function(){copyTxt(shareLink(),DB.syncCode?'Код-ссылка с синхронизацией 📋':'Код-ссылка скопирована 📋');});break;
+   case 'pshare': {if(!myStats().starts.length){toast('Сначала отметь цикл 🌱');break;}
+     withSyncCode(function(){
+       var url='https://t.me/share/url?url='+encodeURIComponent(shareLink())+'&text='+encodeURIComponent('Мой цикл в Bloom 🌸 Открой — там видно, когда меня поддержать 💞');
+       if(TG&&TG.openTelegramLink)TG.openTelegramLink(url);else copyTxt(shareLink(),'Ссылка скопирована 💌');
+     });break;}
    case 'padd': {var val=$('#pin').value;if(!val.trim()){toast('Вставь код-ссылку');break;}if(addPartner(val)){renderPartner();refreshAllPartners();}break;}
    case 'pdel': openConfirm('partner',id);break;
    case 'prefresh': refreshPartner(id);break;
