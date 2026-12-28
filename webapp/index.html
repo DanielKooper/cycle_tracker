@@ -803,18 +803,18 @@ function shareLink(){
 function pushSync(quiet){
   var init=TG&&TG.initData?TG.initData:'';
   if(!DB.settings.shareSync)return;
-  if(!apiBase()){if(!quiet)toast('Синхронизация доступна в онлайн-версии');return;}
-  if(!init){if(!quiet)toast('Открой Bloom кнопкой 🌸 внутри Telegram — иначе сервер не выдаст код');return;}
+  if(!apiBase()){UI.syncErr='Нет сервера: открыто не в онлайн-версии.';if(!quiet)toast(UI.syncErr);return;}
+  if(!init){UI.syncErr='Нет initData: открой приложение кнопкой 🌸 внутри Telegram.';if(!quiet)toast(UI.syncErr);return;}
   clearTimeout(UI.syncTimer);
   UI.syncTimer=setTimeout(function(){
     fetch(apiBase()+'/api/sync/push',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({initData:init,snapshot:snapshot()})})
      .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};}).catch(function(){return {s:r.status,j:{}};});})
      .then(function(res){
-       if(res.j&&res.j.ok&&res.j.code){DB.syncCode=res.j.code;save();if(UI.tab==='partner')renderPartner();}
-       else if(!quiet)toast('Сервер не сохранил снимок (HTTP '+res.s+') — проверь эндпоинты в main.py');
+       if(res.j&&res.j.ok&&res.j.code){DB.syncCode=res.j.code;UI.syncErr=null;save();if(UI.tab==='partner')renderPartner();}
+       else{UI.syncErr='Сервер ответил HTTP '+res.s+' — проверь блок sync в main.py.';if(!quiet)toast(UI.syncErr);}
      })
-     .catch(function(){if(!quiet)toast('Нет связи с сервером 📡');});
+     .catch(function(){UI.syncErr='Сервер недоступен 📡';if(!quiet)toast(UI.syncErr);});
   },400);
 }
 function withSyncCode(cb){
@@ -875,7 +875,9 @@ function renderPartner(){
    '<button class="toggle'+(DB.settings.shareLibido?' on':'')+'" data-a="tglibido"></button></div>'+
    '<div class="sw"><div><div class="t">Синхронизировать календарь</div><div class="s">Партнёр видит свежие даты автоматически</div></div>'+
    '<button class="toggle'+(DB.settings.shareSync?' on':'')+'" data-a="tgsync"></button></div>'+
-   '<p class="tiny" style="margin-top:8px">'+(DB.syncCode?'Код синхронизации активен — партнёр получает обновления.':'Отправь ссылку один раз, чтобы включить синхронизацию.')+'</p></div>';
+      '<p class="tiny" style="margin-top:8px">'+(DB.syncCode
+     ?'✅ Код синхронизации активен. Новые ссылки будут с живым обновлением.'
+     :'⚠️ Код не получен. '+(UI.syncErr||'Открой приложение кнопкой 🌸 внутри Telegram и подожди секунду.'))+'</p></div>';
   h+='<div class="card"><div class="sec">➕ Подключить партнёра</div><input class="input" id="pin" placeholder="Вставь код-ссылку партнёра…">'+
    '<div style="height:9px"></div><button class="btn btn-s" data-a="padd">Подключить</button></div>';
   h+='<div class="card"><div class="sec">🌍 Язык советов</div><div class="chips">'+
@@ -1540,6 +1542,7 @@ function obGo(n){
   var d=document.querySelectorAll('.odots i');for(var j=0;j<d.length;j++)d[j].classList.toggle('on',j===UI.ob);
 }
 
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&DB&&DB.settings.shareSync)pushSync(true);});
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),v=el.getAttribute('data-v'),d=el.getAttribute('data-d'),id=el.getAttribute('data-id');
