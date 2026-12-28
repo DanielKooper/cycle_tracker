@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# main.py — Bloom 🌸 · WebApp + Stars + команды + автосинхронизация кнопки меню
-# Railway Start Command: gunicorn -w 1 -b 0.0.0.0:$PORT main:app
+# main.py — Bloom 🌸 · WebApp + Stars + команды + синхронизация партнёра
+# Render start: python main.py   (или gunicorn -w 1 -b 0.0.0.0:$PORT main:app)
 
 import os
 import json
@@ -14,16 +14,17 @@ import urllib.parse
 
 from flask import Flask, request, jsonify, send_from_directory, abort
 
-BUILD = "bloom-3"
+BUILD = "bloom-4"
 
-BOT_TOKEN   = os.environ.get("BOT_TOKEN", "").strip()
-WEBAPP_URL  = os.environ.get("WEBAPP_URL", "").strip()
-HOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "bloom-hook")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "").strip()
+HOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "bloom-hook").strip()
 CHANNEL_URL = os.environ.get("CHANNEL_URL", "").strip()
-DATA_DIR    = os.environ.get("DATA_DIR", ".")
+DATA_DIR = os.environ.get("DATA_DIR", ".").strip()
 
 STORE_PATH = os.path.join(DATA_DIR, "purchases.json")
 PREFS_PATH = os.path.join(DATA_DIR, "prefs.json")
+SYNC_PATH = os.path.join(DATA_DIR, "sync.json")
 
 LAST_ERROR = {"time": 0, "method": "", "description": ""}
 MENU_STATE = {"synced": 0, "url": "", "result": ""}
@@ -31,12 +32,12 @@ MENU_STATE = {"synced": 0, "url": "", "result": ""}
 PACKS = {
     "analytics": {"emoji": "📊", "title": "Глубокая аналитика",
                   "desc": "ПМС-окно, фазы цикла и разброс", "stars": 50},
-    "care":      {"emoji": "💞", "title": "Забота+",
-                  "desc": "Расширенные советы партнёру", "stars": 75},
-    "pdf":       {"emoji": "📥", "title": "PDF-отчёт",
-                  "desc": "Красивый отчёт для врача", "stars": 30},
-    "all":       {"emoji": "👑", "title": "Всё навсегда",
-                  "desc": "Все функции Bloom Plus сразу", "stars": 149},
+    "care": {"emoji": "💞", "title": "Забота+",
+             "desc": "Расширенные советы партнёру", "stars": 75},
+    "pdf": {"emoji": "📥", "title": "PDF-отчёт",
+            "desc": "Красивый отчёт для врача", "stars": 30},
+    "all": {"emoji": "👑", "title": "Всё навсегда",
+            "desc": "Все функции Bloom Plus сразу", "stars": 149},
 }
 
 PACK_ALIAS = {
@@ -81,7 +82,8 @@ TEXT = {
         "refund_none": "У тебя нет покупок для возврата 🤍",
         "refund_ok": "✅ Возврат оформлен — звёзды вернулись на баланс ⭐",
         "refund_err": "Не удалось оформить возврат 😔 Попробуй позже.",
-        "paid": "✅ <b>Оплата получена!</b> Спасибо 💗\n\n{emoji} <b>{title}</b> уже открыт в приложении — вернись в Bloom 👑",
+        "paid": ("✅ <b>Оплата получена!</b> Спасибо 💗\n\n{emoji} <b>{title}</b> уже открыт в приложении — "
+                 "вернись в Bloom 👑"),
         "open": "🌸 Открыть Bloom",
         "plus_btn": "👑 Bloom Plus · за ⭐",
         "channel_btn": "📣 Наш канал",
@@ -159,6 +161,7 @@ app = Flask(__name__, static_folder="webapp", static_url_path="")
 _lock = threading.Lock()
 
 
+# ═══════════ УТИЛИТЫ ═══════════
 def _load(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -168,11 +171,14 @@ def _load(path):
 
 
 def _save(path, data):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(tmp, path)
+    except Exception as e:
+        app.logger.error("save %s failed: %s", path, e)
 
 
 def tg(method, payload=None):
@@ -300,6 +306,11 @@ def open_kb(uid):
     return {"inline_keyboard": rows}
 
 
+def esc_url(s):
+    return (s or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+# ═══════════ СТАТИКА И КЭШ ═══════════
 @app.get("/")
 def index():
     return send_from_directory("webapp", "index.html")
@@ -324,16 +335,17 @@ def no_cache(resp):
     return resp
 
 
+# ═══════════ ДИАГНОСТИКА ═══════════
 @app.get("/api/version")
 def api_version():
     path = os.path.join("webapp", "index.html")
-    info = {"exists": os.path.exists(path), "bytes": 0, "v3": False,
+    info = {"exists": os.path.exists(path), "bytes": 0, "v4": False,
             "period_end": False, "live_ring": False, "mtime": 0}
     try:
         with open(path, encoding="utf-8") as f:
             src = f.read()
         info["bytes"] = len(src)
-        info["v3"] = "Bloom v3" in src
+        info["v4"] = "Bloom v4" in src
         info["period_end"] = "endopen" in src
         info["live_ring"] = "ringFit" in src
         info["mtime"] = int(os.path.getmtime(path))
@@ -348,6 +360,77 @@ def api_syncmenu():
     return jsonify(ok=True, menu=sync_menu_button(url))
 
 
+@app.get("/api/health")
+def api_health():
+    return jsonify(ok=True, status="alive", build=BUILD)
+
+
+@app.get("/api/setwebhook")
+def api_setwebhook():
+    base = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if not base:
+        return jsonify(ok=False, error="RENDER_EXTERNAL_URL пустой — открой этот адрес на самом Render"), 400
+    url = base + "/api/telegram"
+    res = tg("setWebhook", {"url": url, "secret_token": HOOK_SECRET,
+                            "allowed_updates": ["message", "callback_query", "pre_checkout_query"]})
+    return jsonify(ok=bool(res.get("ok")), url=url, telegram=res)
+
+
+@app.get("/api/config")
+def api_config():
+    return jsonify(ok=True, channel=CHANNEL_URL, build=BUILD)
+
+
+@app.get("/api/lasterror")
+def api_lasterror():
+    return jsonify(ok=True, last_error=LAST_ERROR)
+
+
+@app.get("/api/whoami")
+def api_whoami():
+    res = tg("getMe")
+    if res.get("ok"):
+        return jsonify(ok=True, username=res["result"].get("username"), id=res["result"].get("id"))
+    return jsonify(ok=False, detail=res.get("description"))
+
+
+# ═══════════ СИНХРОНИЗАЦИЯ ПАРТНЁРА ═══════════
+def sync_code(uid):
+    """Один пользователь = один ключ навсегда."""
+    src = (BOT_TOKEN or HOOK_SECRET).encode()
+    return hmac.new(src, ("bloom-sync:%s" % uid).encode(), hashlib.sha256).hexdigest()[:16]
+
+
+@app.post("/api/sync/push")
+def api_sync_push():
+    body = request.get_json(silent=True) or {}
+    user = verify(body.get("initData", ""))
+    if not user:
+        return jsonify(ok=False, error="auth", detail=LAST_ERROR["description"]), 401
+    snap = body.get("snapshot") or {}
+    if not isinstance(snap.get("s"), list) or not snap["s"]:
+        return jsonify(ok=False, error="bad_snapshot"), 400
+    code = sync_code(user["id"])
+    with _lock:
+        store = _load(SYNC_PATH)
+        store[code] = {"snapshot": snap, "t": int(time.time())}
+        _save(SYNC_PATH, store)
+    return jsonify(ok=True, code=code)
+
+
+@app.get("/api/sync/get")
+def api_sync_get():
+    code = (request.args.get("code") or "").strip()
+    if not code:
+        return jsonify(ok=False, error="no_code"), 400
+    store = _load(SYNC_PATH)
+    item = store.get(code)
+    if not item:
+        return jsonify(ok=False, error="not_found"), 404
+    return jsonify(ok=True, snapshot=item["snapshot"], t=item["t"])
+
+
+# ═══════════ ПОКУПКИ И ПРОФИЛЬ ═══════════
 @app.post("/api/invoice")
 def api_invoice():
     body = request.get_json(silent=True) or {}
@@ -386,24 +469,7 @@ def api_me():
     return jsonify(ok=True, packs=packs, lang=get_lang(user["id"]))
 
 
-@app.get("/api/config")
-def api_config():
-    return jsonify(ok=True, channel=CHANNEL_URL, build=BUILD)
-
-
-@app.get("/api/lasterror")
-def api_lasterror():
-    return jsonify(ok=True, last_error=LAST_ERROR)
-
-
-@app.get("/api/whoami")
-def api_whoami():
-    res = tg("getMe")
-    if res.get("ok"):
-        return jsonify(ok=True, username=res["result"].get("username"), id=res["result"].get("id"))
-    return jsonify(ok=False, detail=res.get("description"))
-
-
+# ═══════════ ВЕБХУК ═══════════
 @app.post("/api/telegram")
 def api_telegram():
     if request.headers.get("X-Telegram-Bot-Api-Secret-Token") != HOOK_SECRET:
@@ -414,6 +480,7 @@ def api_telegram():
     except Exception as e:
         app.logger.error("webhook: %s", e)
     return "ok"
+
 
 def send(chat_id, text, reply_markup=None):
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
@@ -483,9 +550,9 @@ def handle_update(u):
     if text.startswith("/version"):
         v = api_version().get_json()
         i = v["index"]
-        send(chat, "🧩 <b>Версия</b>\n\nСервер: <b>%s</b>\nФайл v3: <b>%s</b>\nОтметка окончания: <b>%s</b>\n"
+        send(chat, "🧩 <b>Версия</b>\n\nСервер: <b>%s</b>\nФайл v4: <b>%s</b>\nОтметка окончания: <b>%s</b>\n"
                    "Живое кольцо: <b>%s</b>\nРазмер: %s байт\nURL: %s" % (
-                       v["build"], "да" if i["v3"] else "НЕТ",
+                       v["build"], "да" if i["v4"] else "НЕТ",
                        "да" if i["period_end"] else "НЕТ",
                        "да" if i["live_ring"] else "НЕТ",
                        i["bytes"], esc_url(v["webapp_url"])))
@@ -551,37 +618,13 @@ def handle_update(u):
         send(chat, tr(uid, "unknown"), open_kb(uid))
 
 
-def esc_url(s):
-    return (s or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
-threading.Thread(target=sync_menu_button, daemon=True).start()
-
-# ═══════════ RENDER: здоровье, вебхук, контент-бот, keep-alive ═══════════
-import threading
-
-@app.get("/api/health")
-def api_health():
-    return jsonify(ok=True, status="alive", build=BUILD)
-
-
-@app.get("/api/setwebhook")
-def api_setwebhook():
-    base = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
-    if not base:
-        return jsonify(ok=False, error="RENDER_EXTERNAL_URL пустой — открой этот адрес на самом Render"), 400
-    url = base + "/api/telegram"
-    res = tg("setWebhook", {"url": url, "secret_token": HOOK_SECRET,
-                            "allowed_updates": ["message", "callback_query", "pre_checkout_query"]})
-    return jsonify(ok=bool(res.get("ok")), url=url, telegram=res)
-
-
+# ═══════════ RENDER: keep-alive + контент-бот ═══════════
 def _keep_alive():
     base = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
     if not base:
         return
     while True:
-        time.sleep(600)  # каждые 10 минут
+        time.sleep(600)
         try:
             urllib.request.urlopen(base + "/api/health", timeout=20)
         except Exception:
@@ -599,40 +642,9 @@ if os.environ.get("RUN_CONTENT", "1") == "1":
         except Exception as e:
             app.logger.error("content_bot упал: %s", e)
     threading.Thread(target=_run_content, daemon=True).start()
-    
-    # ═══════════ СИНХРОНИЗАЦИЯ ПАРТНЁРА ═══════════
-SYNC_PATH = os.path.join(DATA_DIR, "sync.json")
 
-def sync_code(uid):
-    return hmac.new(BOT_TOKEN.encode(), ("bloom-sync:%s" % uid).encode(), hashlib.sha256).hexdigest()[:16]
 
-def sync_store():
-    return _load(SYNC_PATH)
-
-@app.post("/api/sync/push")
-def api_sync_push():
-    body = request.get_json(silent=True) or {}
-    user = verify(body.get("initData", ""))
-    if not user:
-        return jsonify(ok=False, error="auth"), 401
-    snap = body.get("snapshot") or {}
-    if not isinstance(snap.get("s"), list) or not snap["s"]:
-        return jsonify(ok=False, error="bad_snapshot"), 400
-    code = sync_code(user["id"])
-    with _lock:
-        store = sync_store()
-        store[code] = {"snapshot": snap, "t": int(time.time())}
-        _save(SYNC_PATH, store)
-    return jsonify(ok=True, code=code)
-
-@app.get("/api/sync/get")
-def api_sync_get():
-    code = (request.args.get("code") or "").strip()
-    store = sync_store()
-    item = store.get(code)
-    if not item:
-        return jsonify(ok=False, error="not_found"), 404
-    return jsonify(ok=True, snapshot=item["snapshot"], t=item["t"])
+threading.Thread(target=sync_menu_button, daemon=True).start()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))

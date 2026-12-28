@@ -1,4 +1,4 @@
-<!-- webapp/index.html · Bloom v3.2 — живое кольцо · окончание менструации · профиль · синхронизация партнёра -->
+<!-- webapp/index.html · Bloom v4 — живое кольцо · окончание менструации · профиль · рабочая синхронизация партнёра -->
 <!DOCTYPE html>
 <html lang="ru" data-theme="nocturne" data-density="cozy">
 <head>
@@ -173,7 +173,7 @@ select.input{appearance:none;cursor:pointer;background-image:linear-gradient(45d
 .pring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:800}
 .pname{font-weight:800;font-size:.95rem;overflow-wrap:anywhere}
 .pmeta{font-size:.72rem;color:var(--mut);font-weight:600;margin-top:2px}
-.syncbadge{display:inline-flex;align-items:center;gap:5px;font-size:.64rem;font-weight:800;padding:3px 8px;border-radius:99px;margin-top:4px}
+.syncbadge{display:inline-flex;align-items:center;gap:5px;font-size:.64rem;font-weight:800;padding:3px 8px;border-radius:99px;margin-top:4px;margin-right:6px}
 .syncbadge.live{background:color-mix(in srgb,var(--ok) 18%,var(--surf2));color:var(--ok)}
 .syncbadge.static{background:var(--surf2);color:var(--mut);border:1px solid var(--line)}
 .care{background:var(--accSoft);border-radius:16px;padding:12px 13px}
@@ -422,13 +422,13 @@ var CARE_PLUS={
  uk:{menstrual:['Завари імбирний чай 🍵','Увімкни її серіал 🛋️'],follicular:['Сплануйте міні-пригоду 🗺️','Запитай про її цілі 🏔️'],fertile:['Вечір без телефонів 🕯️','Скажи, чим пишаєшся 💌'],ovulation:['День для важливого рішення 💍','Прогулянка в новому місці 📸'],luteal:['Візьми вечерю на себе 🍜','Тихий вечір 🕯️'],late:['Купи тест без тиску 🧪','Ти поруч за будь-якого результату 🫂']}
 };
 
-var DEF={v:3,demo:false,onboarded:false,code:null,channelHidden:false,syncCode:null,
+var DEF={v:4,demo:false,onboarded:false,code:null,channelHidden:false,syncCode:null,
  settings:{name:'',cycleLen:28,periodLen:5,cycleMode:'auto',periodMode:'auto',theme:'nocturne',density:'cozy',
    motion:true,blur:true,glow:100,bg:100,ringW:14,ringFit:78,ringCap:300,font:100,tipsLang:'ru',shareLibido:false,shareSync:true},
  periods:[],logs:{},intimacy:[],partners:[],views:[],plus:{packs:[]}};
 var DB,UI={tab:'today',calY:today().getFullYear(),calM:today().getMonth(),q:'',types:[],sort:'new',
  selMode:false,sel:{},draft:null,editId:null,selDate:null,endDraft:null,perDraft:null,profile:null,importData:null,
- ob:0,obd:{name:'',date:fmt(today()),cycle:28,period:5},undo:null,busy:null,channel:'',confirm:null,dragView:null,syncTimer:null};
+ ob:0,obd:{name:'',date:fmt(today()),cycle:28,period:5},undo:null,busy:null,channel:'',confirm:null,dragView:null,syncTimer:null,syncErr:null};
 var RING={size:0,ro:null,raf:0};
 
 function blank(){return clone(DEF);}
@@ -475,7 +475,7 @@ function seed(){
     Object.keys(x[2]).forEach(function(k){e[k]=x[2][k];});d.intimacy.push(e);});
   d.views=[{id:uid(),name:'Только близость',q:'',types:['sex','solo','touch'],sort:'new'},
            {id:uid(),name:'Дни желания',q:'',types:['desire'],sort:'level'}];
-  d.partners=[{id:'pdemo',key:'demo',p:{n:'Алекс',c:28,p:5,s:[fmt(addD(t,-58)),fmt(addD(t,-30)),fmt(addD(t,-2))],L:[5,4,5]}}];
+  d.partners=[];
   return d;
 }
 
@@ -790,7 +790,7 @@ function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).rep
 function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}
 function snapshot(){
   var st=myStats(),last=st.list.slice(-3);
-  var p={v:3,n:DB.settings.name||'Она',c:st.avgC,p:st.avgP,
+  var p={v:4,n:DB.settings.name||'Она',c:st.avgC,p:st.avgP,
     s:last.map(function(x){return x.start;}),L:last.map(function(x){return pLen(x,DB.settings.periodLen);})};
   if(DB.settings.shareLibido){var l=libidoToday();if(l)p.l=l;}
   return p;
@@ -805,6 +805,8 @@ function pushSync(quiet){
   if(!DB.settings.shareSync)return;
   if(!apiBase()){UI.syncErr='Нет сервера: открыто не в онлайн-версии.';if(!quiet)toast(UI.syncErr);return;}
   if(!init){UI.syncErr='Нет initData: открой приложение кнопкой 🌸 внутри Telegram.';if(!quiet)toast(UI.syncErr);return;}
+  var st=myStats();
+  if(!st.list.length){UI.syncErr='Нет циклов: отметь хотя бы одну менструацию.';if(!quiet)toast(UI.syncErr);return;}
   clearTimeout(UI.syncTimer);
   UI.syncTimer=setTimeout(function(){
     fetch(apiBase()+'/api/sync/push',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -852,8 +854,9 @@ function addPartner(raw,silent){
     var p=dec(s);if(!p||!Array.isArray(p.s)||!p.s.length)throw 0;
     var key=p.n+'|'+p.s.join(',');
     var existing=DB.partners.filter(function(x){return x.key===key||(p.k&&x.p.k===p.k);})[0];
-    if(existing){existing.p=p;existing.updated=Date.now()/1000|0;save();if(!silent)toast('Данные партнёра обновлены 💞');return true;}
-    DB.partners.push({id:uid(),key:key,p:p,updated:Date.now()/1000|0});save();
+    if(existing){existing.p=p;existing.updated=Math.floor(Date.now()/1000);save();
+      if(!silent)toast('Данные партнёра обновлены 💞');return true;}
+    DB.partners.push({id:uid(),key:key,p:p,updated:Math.floor(Date.now()/1000)});save();
     if(!silent){toast('Партнёр подключён 💞');haptic('ok');}
     return true;
   }catch(e){if(!silent)toast('Не похоже на код-ссылку 🤔');return false;}
@@ -875,7 +878,7 @@ function renderPartner(){
    '<button class="toggle'+(DB.settings.shareLibido?' on':'')+'" data-a="tglibido"></button></div>'+
    '<div class="sw"><div><div class="t">Синхронизировать календарь</div><div class="s">Партнёр видит свежие даты автоматически</div></div>'+
    '<button class="toggle'+(DB.settings.shareSync?' on':'')+'" data-a="tgsync"></button></div>'+
-      '<p class="tiny" style="margin-top:8px">'+(DB.syncCode
+   '<p class="tiny" style="margin-top:8px">'+(DB.syncCode
      ?'✅ Код синхронизации активен. Новые ссылки будут с живым обновлением.'
      :'⚠️ Код не получен. '+(UI.syncErr||'Открой приложение кнопкой 🌸 внутри Telegram и подожди секунду.'))+'</p></div>';
   h+='<div class="card"><div class="sec">➕ Подключить партнёра</div><input class="input" id="pin" placeholder="Вставь код-ссылку партнёра…">'+
@@ -883,7 +886,7 @@ function renderPartner(){
   h+='<div class="card"><div class="sec">🌍 Язык советов</div><div class="chips">'+
    LANGS.map(function(l){return '<button class="chip'+(DB.settings.tipsLang===l[0]?' on':'')+'" data-a="tlang" data-l="'+l[0]+'">'+l[1]+'</button>';}).join('')+'</div></div>';
   if(!DB.partners.length){
-    h+='<div class="card"><div class="empty"><div class="e">💞</div><p class="muted">Пока никого нет. Подключи партнёра — и он будет знать, когда нужна забота, а когда приключения.</p></div></div>';
+    h+='<div class="card"><div class="empty"><div class="e">💞</div><p class="muted">Пока никого нет. Подключи партнёра по его ссылке — и его календарь будет обновляться сам.</p></div></div>';
   } else {
     DB.partners.forEach(function(x){
       var list=x.p.s.map(function(s,i){return {start:s,len:(x.p.L&&x.p.L[i])||x.p.p||5,end:null};});
@@ -901,8 +904,8 @@ function renderPartner(){
         (x.p.l?'<div class="hbar"><div class="top"><span>🔥 Желание сегодня</span><b>'+x.p.l+'/5</b></div><div class="track"><div class="fill" style="width:'+(x.p.l*20)+'%;background:linear-gradient(90deg,var(--fer),var(--per))"></div></div></div>':'')+
         '<div class="care"><h4>'+(has('care')?'👑 Забота+':'💞 Как поддержать сейчас')+'</h4><ul>'+
         careTips(ph).map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ul></div></div>';
-            h+='<p class="tiny" style="margin-top:8px">🔄 live горит, когда партнёр прислал ссылку из обновлённого приложения и его сервер сохранил снимок. У старых ссылок кода нет — календарь по ним обновляется только новой ссылкой.</p>';
     });
+    h+='<p class="tiny" style="margin-top:8px">🔄 live горит, когда партнёр прислал ссылку из обновлённого приложения и его сервер сохранил снимок. У старых ссылок кода нет — календарь по ним обновляется только новой ссылкой.</p>';
     if(!has('care'))h+='<button class="btn btn-g" data-a="plus">💞 Забота+ · больше советов · 75 ⭐</button>';
   }
   $('#t-partner').innerHTML=h;animRings();
@@ -1030,7 +1033,7 @@ function renderMore(){
    '<button class="btn btn-s btn-sm" data-a="import">📤 Импорт</button></div>'+
    '<div style="height:9px"></div><button class="btn btn-g btn-sm" data-a="privacy">Приватность</button>'+
    '<div style="height:9px"></div><button class="btn btn-d btn-sm" data-a="reset">🗑 Сбросить все данные</button></div>';
-  h+='<div class="card"><p class="tiny">Bloom v3.2 · цикл и близость<br>Данные хранятся только на твоём устройстве. Прогнозы справочные и не заменяют консультацию врача.</p></div>';
+  h+='<div class="card"><p class="tiny">Bloom v4 · цикл и близость<br>Данные хранятся только на твоём устройстве. Прогнозы справочные и не заменяют консультацию врача.</p></div>';
   $('#t-more').innerHTML=h;animRings();
 }
 
@@ -1116,8 +1119,8 @@ function applyProfile(d){
     DB.periods.push({id:uid(),start:d.lastStart,len:s.periodLen,end:null});
   }
   DB.demo=false;DB.onboarded=true;
-  save();applyLook();closeSheet();renderAll();pushSync();
-  UI.undo=function(){DB.settings=snap.settings;DB.periods=snap.periods;save();applyLook();renderAll();pushSync();};
+  save();applyLook();closeSheet();renderAll();pushSync(true);
+  UI.undo=function(){DB.settings=snap.settings;DB.periods=snap.periods;save();applyLook();renderAll();pushSync(true);};
   toast('Данные обновлены 🌸','Отменить');haptic('ok');
 }
 
@@ -1542,7 +1545,6 @@ function obGo(n){
   var d=document.querySelectorAll('.odots i');for(var j=0;j<d.length;j++)d[j].classList.toggle('on',j===UI.ob);
 }
 
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&DB&&DB.settings.shareSync)pushSync(true);});
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),v=el.getAttribute('data-v'),d=el.getAttribute('data-d'),id=el.getAttribute('data-id');
@@ -1579,7 +1581,7 @@ document.addEventListener('click',function(ev){
    case 'pfsave': {if(UI.profile)applyProfile(UI.profile);break;}
    case 'pfdefaults': {
      if(UI.profile){UI.profile.cycleLen=28;UI.profile.periodLen=5;UI.profile.cycleMode='auto';UI.profile.periodMode='auto';drawProfile();toast('Значения по умолчанию');}
-     else{var s=DB.settings;s.cycleLen=28;s.periodLen=5;s.cycleMode='auto';s.periodMode='auto';save();renderAll();pushSync();toast('Цикл 28 · менструация 5');}
+     else{var s0=DB.settings;s0.cycleLen=28;s0.periodLen=5;s0.cycleMode='auto';s0.periodMode='auto';save();renderAll();pushSync(true);toast('Цикл 28 · менструация 5');}
      break;}
    case 'reonboard': {
      var lp=lastPeriod();
@@ -1593,7 +1595,7 @@ document.addEventListener('click',function(ev){
      if(!d){toast('Выбери дату');break;}
      DB.periods=DB.periods.filter(function(x){return x.start!==d;});
      DB.periods.push({id:uid(),start:d,len:DB.settings.periodLen,end:null});
-     DB.demo=false;save();toast('Отмечено 🩸 Прогноз обновлён');haptic('ok');closeSheet();renderAll();pushSync();break;}
+     DB.demo=false;save();toast('Отмечено 🩸 Прогноз обновлён');haptic('ok');closeSheet();renderAll();pushSync(true);break;}
    case 'perdel': openConfirm('period',id);break;
    case 'peredit': openPeriodEdit(id);break;
    case 'persave': {
@@ -1605,7 +1607,7 @@ document.addEventListener('click',function(ev){
        if(LL>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
      }
      pp.start=pd.start;pp.end=pd.end||null;pp.len=pd.end?diff(parse(pd.start),parse(pd.end))+1:pp.len;
-     save();closeSheet();renderAll();pushSync();toast('Даты обновлены ✓');haptic('ok');break;}
+     save();closeSheet();renderAll();pushSync(true);toast('Даты обновлены ✓');haptic('ok');break;}
    case 'endopen': openEnd(id);break;
    case 'endquick': {
      if(!UI.endDraft)break;
@@ -1619,17 +1621,17 @@ document.addEventListener('click',function(ev){
      var Lset=diff(parse(pset.start),parse(d))+1;
      if(Lset<1){toast('Окончание раньше начала 🤔');haptic('err');break;}
      if(Lset>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
-     pset.end=d;pset.len=Lset;save();closeSheet();renderAll();pushSync();toast('Менструация: '+days(Lset)+' 🏁');haptic('ok');break;}
+     pset.end=d;pset.len=Lset;save();closeSheet();renderAll();pushSync(true);toast('Менструация: '+days(Lset)+' 🏁');haptic('ok');break;}
    case 'endsave': {
      var ed=UI.endDraft,pe=findPeriod(ed.id);if(!pe)break;
      var Le=diff(parse(pe.start),parse(ed.date))+1;
      if(Le<1){toast('Окончание раньше начала 🤔');haptic('err');break;}
      if(Le>15){toast('Больше 15 дней — проверь даты');haptic('err');break;}
-     pe.end=ed.date;pe.len=Le;save();closeSheet();renderAll();pushSync();toast('Отмечено: '+days(Le)+' 🏁');haptic('ok');break;}
+     pe.end=ed.date;pe.len=Le;save();closeSheet();renderAll();pushSync(true);toast('Отмечено: '+days(Le)+' 🏁');haptic('ok');break;}
    case 'endclear': {
      var pc=findPeriod(id);if(!pc)break;
-     var oldEnd=pc.end;pc.end=null;save();closeSheet();renderAll();pushSync();
-     UI.undo=function(){var q=findPeriod(id);if(q){q.end=oldEnd;save();renderAll();pushSync();}};
+     var oldEnd=pc.end;pc.end=null;save();closeSheet();renderAll();pushSync(true);
+     UI.undo=function(){var q=findPeriod(id);if(q){q.end=oldEnd;save();renderAll();pushSync(true);}};
      toast('Окончание убрано · снова оценка','Отменить');break;}
    case 'wset': {UI.draft[el.getAttribute('data-k')]=(el.getAttribute('data-k')==='mood'?v:+v);
      var sib=el.parentNode.children;for(var i=0;i<sib.length;i++)sib[i].classList.toggle('on',sib[i]===el);break;}
@@ -1670,8 +1672,8 @@ document.addEventListener('click',function(ev){
        if(eid.indexOf('per_')===0){var pid=eid.slice(4);DB.periods=DB.periods.filter(function(p){return p.id!==pid;});}
        else if(eid.indexOf('well_')===0)delete DB.logs[eid.slice(5)];
        else DB.intimacy=DB.intimacy.filter(function(x){return x.id!==eid;});});
-     UI.sel={};UI.selMode=false;save();renderAll();pushSync();
-     UI.undo=function(){DB.periods=snap.periods;DB.logs=snap.logs;DB.intimacy=snap.intimacy;save();renderAll();pushSync();};
+     UI.sel={};UI.selMode=false;save();renderAll();pushSync(true);
+     UI.undo=function(){DB.periods=snap.periods;DB.logs=snap.logs;DB.intimacy=snap.intimacy;save();renderAll();pushSync(true);};
      toast(ids.length+' '+plural(ids.length,'запись удалена','записи удалены','записей удалено'),'Отменить');break;}
    case 'view': {var vw=DB.views.filter(function(x){return x.id===id;})[0];if(vw){UI.q=vw.q;UI.types=vw.types.slice();UI.sort=vw.sort;renderJournal();toast('Вид «'+vw.name+'» применён');}break;}
    case 'vdel': ev.stopPropagation();openConfirm('view',id);break;
@@ -1688,9 +1690,9 @@ document.addEventListener('click',function(ev){
    case 'padd': {var val=$('#pin').value;if(!val.trim()){toast('Вставь код-ссылку');break;}if(addPartner(val)){renderPartner();refreshAllPartners();}break;}
    case 'pdel': openConfirm('partner',id);break;
    case 'prefresh': refreshPartner(id);break;
-   case 'tglibido': DB.settings.shareLibido=!DB.settings.shareLibido;save();renderPartner();pushSync();
+   case 'tglibido': DB.settings.shareLibido=!DB.settings.shareLibido;save();renderPartner();pushSync(true);
      toast(DB.settings.shareLibido?'Желание сегодня будет видно партнёру':'Желание скрыто 🔒');break;
-   case 'tgsync': DB.settings.shareSync=!DB.settings.shareSync;save();if(DB.settings.shareSync)pushSync();renderPartner();
+   case 'tgsync': DB.settings.shareSync=!DB.settings.shareSync;save();if(DB.settings.shareSync)pushSync(false);renderPartner();
      toast(DB.settings.shareSync?'Синхронизация включена 🔄':'Синхронизация выключена');break;
    case 'tlang': DB.settings.tipsLang=el.getAttribute('data-l');save();renderPartner();toast('Язык советов изменён 🌍');break;
    case 'theme': DB.settings.theme=v;save();applyLook();renderMore();break;
@@ -1725,8 +1727,8 @@ document.addEventListener('click',function(ev){
        var incoming=UI.importData;
        if(!incoming){closeSheet();break;}
        var before=clone(DB);
-       DB=incoming;DB.demo=false;DB.onboarded=true;save();applyLook();closeSheet();setTab('today');pushSync();
-       UI.undo=function(){DB=before;save();applyLook();renderAll();pushSync();};
+       DB=incoming;DB.demo=false;DB.onboarded=true;save();applyLook();closeSheet();setTab('today');pushSync(true);
+       UI.undo=function(){DB=before;save();applyLook();renderAll();pushSync(true);};
        toast('Импортировано ✅','Отменить');haptic('ok');break;}
      closeSheet();
      if(c.kind==='reset'){try{localStorage.removeItem(LS);localStorage.removeItem('bloom_v2');}catch(err){}
@@ -1734,8 +1736,8 @@ document.addEventListener('click',function(ev){
      if(c.kind==='partner'){DB.partners=DB.partners.filter(function(x){return x.id!==c.id;});save();renderAll();toast('Партнёр удалён');}
      if(c.kind==='view'){DB.views=DB.views.filter(function(x){return x.id!==c.id;});save();renderAll();toast('Вид удалён');}
      if(c.kind==='period'){var rm=DB.periods.filter(function(x){return x.id===c.id;});
-       DB.periods=DB.periods.filter(function(x){return x.id!==c.id;});save();renderAll();pushSync();
-       UI.undo=function(){DB.periods=DB.periods.concat(rm);save();renderAll();pushSync();};toast('Менструация удалена','Отменить');}
+       DB.periods=DB.periods.filter(function(x){return x.id!==c.id;});save();renderAll();pushSync(true);
+       UI.undo=function(){DB.periods=DB.periods.concat(rm);save();renderAll();pushSync(true);};toast('Менструация удалена','Отменить');}
      break;}
    case 'startown': {DB=blank();DB.onboarded=false;save();UI.ob=0;UI.obd={name:'',date:fmt(today()),cycle:28,period:5};
      $('#obdate').value=fmt(today());obGo(0);$('#ob').classList.add('on');renderAll();break;}
@@ -1785,6 +1787,7 @@ $('#importfile').addEventListener('change',function(e){
   if(f)readImportFile(f);
   e.target.value='';
 });
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&DB&&DB.settings.shareSync)pushSync(true);});
 document.addEventListener('dragstart',function(e){
   var el=e.target.closest('[data-drag="view"]');if(!el)return;
   UI.dragView=el.getAttribute('data-id');el.classList.add('dragging');
@@ -1833,7 +1836,7 @@ document.addEventListener('drop',function(e){
   setTab(UI.tab);
   sync(true);
   refreshAllPartners();
-  pushSync();
+  pushSync(true);
   setTimeout(function(){RING.size=0;layoutRing(false);},260);
 })();
 })();
