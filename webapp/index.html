@@ -217,10 +217,10 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
 <section id="t-partner" class="tab"></section><section id="t-more" class="tab"></section>
 </div>
 <nav><div class="nin">
-<button class="nb on" data-a="go" data-tab="today"><i>🌸</i><span>Сегодня</span></button>
+<button class="nb on" data-a="go" data-tab="today" data-own="1"><i>🌸</i><span>Сегодня</span></button>
 <button class="nb" data-a="go" data-tab="cal"><i>📅</i><span>Календарь</span></button>
-<button class="nb" data-a="go" data-tab="diary"><i>📓</i><span>Дневник</span></button>
-<button class="nb" data-a="go" data-tab="ins"><i>📈</i><span>Аналитика</span></button>
+<button class="nb" data-a="go" data-tab="diary" data-own="1"><i>📓</i><span>Дневник</span></button>
+<button class="nb" data-a="go" data-tab="ins" data-own="1"><i>📈</i><span>Аналитика</span></button>
 <button class="nb" data-a="go" data-tab="partner"><i>💞</i><span>Партнёр</span></button>
 <button class="nb" data-a="go" data-tab="more"><i>✨</i><span>Ещё</span></button>
 </div></nav>
@@ -230,10 +230,13 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
 <div class="op">Введи PIN-код</div><div class="fg"><input class="input" id="pinin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"></div>
 <button class="btn btn-p" data-a="unlock">Открыть</button></div></div>
 <div id="ob"><div class="oin">
-<div class="odots"><i class="on"></i><i></i><i></i></div>
+<div class="odots"><i class="on"></i><i></i><i></i><i></i></div>
 <div class="os on" id="os0"><div class="oe">🌸</div><div class="oh">Привет! Я Bloom</div>
-<div class="op">Трекер цикла, фертильности и близости. Данные шифруются и привязаны к твоему Telegram-аккаунту — доступны с любого устройства.</div>
+<div class="op">Трекер цикла, фертильности и близости. Данные шифруются и привязаны к Telegram-аккаунту.</div>
 <div class="fg"><div class="fl">Как тебя зовут?</div><input class="input" data-in="obname" maxlength="20" placeholder="Имя"></div>
+<div class="fg"><div class="fl">Кто ты?</div><div class="chips" id="obmode">
+<button class="chip on" data-a="obmode" data-v="own">🌸 Отслеживаю свой цикл</button>
+<button class="chip" data-a="obmode" data-v="partner">💞 Я партнёр</button></div></div>
 <button class="btn btn-p" data-a="obnext">Начать →</button></div>
 <div class="os" id="os1"><div class="oe">🎯</div><div class="oh">Какая цель?</div>
 <div class="op">От неё зависит, что показывать в первую очередь.</div>
@@ -244,11 +247,15 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:60;border-top:1px solid var(-
 <div class="fg" id="obduewrap" style="display:none"><div class="fl">Планируемая дата родов</div><input class="input" type="date" data-in="obdue" id="obdue"></div>
 <div class="row tight"><button class="btn btn-g" data-a="obback">←</button><button class="btn btn-p" data-a="obnext">Далее →</button></div></div>
 <div class="os" id="os2"><div class="oe">📅</div><div class="oh">Твой ритм</div>
-<div class="op">Первый день последней менструации и обычные значения. Всё можно поменять позже.</div>
+<div class="op">Первый день последней менструации и обычные значения.</div>
 <div class="fg"><div class="fl">Последняя менструация началась</div><input class="input" type="date" data-in="obdate" id="obdate"></div>
 <div class="fg"><div class="rv" id="obcv">28</div><div class="tiny" style="text-align:center">длина цикла</div><input type="range" min="21" max="45" value="28" data-in="obcycle"></div>
 <div class="fg"><div class="rv" id="obpv">5</div><div class="tiny" style="text-align:center">длительность менструации</div><input type="range" min="2" max="10" value="5" data-in="obperiod"></div>
 <div class="row tight"><button class="btn btn-g" data-a="obback">←</button><button class="btn btn-p" data-a="obdone">Готово 🌸</button></div></div>
+<div class="os" id="os3"><div class="oe">💞</div><div class="oh">Аккаунт партнёра</div>
+<div class="op">Попроси девушку отправить тебе ссылку из её Bloom (вкладка «Партнёр» → «Создать ссылку»). Вставь её ниже — увидишь её календарь, фазы и советы, как поддержать.</div>
+<div class="fg"><div class="fl">Ссылка от неё</div><input class="input" data-in="oblink" id="oblink" placeholder="https://…#s=…"></div>
+<div class="row tight"><button class="btn btn-g" data-a="obback">←</button><button class="btn btn-p" data-a="obdone">Подключить 💞</button></div></div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -292,7 +299,7 @@ var PH={
  luteal:{i:'🍂',n:'Лютеиновая',c:'var(--well)',d:'Прогестерон растёт, ближе к концу возможен ПМС.',food:'Магний: тыквенные семечки, какао, бананы. Сложные углеводы.',move:'Умеренное кардио, пилатес, ходьба. Снизь интенсивность.',care:['Больше терпения: возможен ПМС 🍂','Не спорь по мелочам — обними 🤗','Купи вкусняшки заранее 🛍️','«Чем помочь?» вместо «что случилось?» 💬']},
  late:{i:'⏳',n:'Задержка',c:'var(--warn)',d:'Цикл длиннее обычного. Стресс и нагрузки сдвигают даты.',food:'Сон, вода, меньше кофеина — поддержим нервную систему.',move:'Спокойная активность, дыхание, растяжка.',care:['Задержка = стресс, не нагнетай 🫶','Мягко спроси, как она 💬','Предложи врача вместе 🩺','Без шуток про беременность 🤍']}};
 var CARE_PLUS={menstrual:['Имбирный чай 🍵','Включи её сериал 🛋️'],follicular:['Мини-приключение 🗺️','Спроси про цели 🏔️'],fertile:['Вечер без телефонов 🕯️','Скажи, чем гордишься 💌'],ovulation:['День для важного решения 💍','Прогулка в новом месте 📸'],luteal:['Возьми ужин на себя 🍜','Тихий вечер вместо шума 🕯️'],late:['Тест без давления 🧪','Ты рядом при любом результате 🫂']};
-function DEF(){return{v:5,settings:{name:'',goal:'track',due:'',cycleLen:28,periodLen:5,cycleMode:'auto',periodMode:'auto',luteal:14,theme:'nocturne',density:'cozy',motion:true,blur:true,glow:100,bg:100,ringW:14,ringFit:78,ringCap:300,font:100,shareLibido:false,tipsLang:'ru',tz:-new Date().getTimezoneOffset(),reminders:{period:true,fertile:false,pill:false,pillTime:'09:00'}},periods:[],days:{},views:[],partners:[],plus:{packs:[]},meta:{sent:{}}};}
+function DEF(){return{v:5,settings:{name:'',mode:'own',goal:'track',due:'',cycleLen:28,periodLen:5,cycleMode:'auto',periodMode:'auto',luteal:14,theme:'nocturne',density:'cozy',motion:true,blur:true,glow:100,bg:100,ringW:14,ringFit:78,ringCap:300,font:100,shareLibido:false,tipsLang:'ru',tz:-new Date().getTimezoneOffset(),reminders:{period:true,fertile:false,pill:false,pillTime:'09:00'}},periods:[],days:{},views:[],partners:[],plus:{packs:[]},meta:{sent:{}}};}
 var D=DEF(),REV=0,ADMIN=false,UI={tab:'today',calY:today().getFullYear(),calM:today().getMonth(),q:'',types:[],sort:'new',selMode:false,sel:{},draft:null,dDate:null,undo:null,busy:null,confirm:null,dragView:null,shares:[],ob:0,obd:{name:'',goal:'track',due:'',date:fmt(today()),cycle:28,period:5},pushT:null,dirty:false};
 var RING={size:0,ro:null,raf:0};
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({d:D,rev:REV}));}catch(e){}}
@@ -661,6 +668,7 @@ function renderMore(){
  var h='<div class="card"><div class="sec">👤 Мои данные</div><div style="display:flex;gap:11px;align-items:center"><div class="pav">'+esc((s.name||'B').charAt(0).toUpperCase())+'</div><div style="flex:1;min-width:0"><div class="pname">'+esc(s.name||'Имя не указано')+'</div><div class="pmeta">'+(lp?'Последняя менструация: '+fFull(parse(lp.start)):'Цикл не отмечен')+'</div></div><button class="ib" data-a="profile">✏️</button></div>'+
  '<div class="chips" style="margin-top:9px"><span class="pf">Цикл <b>'+st.avgC+' дн</b></span><span class="pf">Менструация <b>'+st.avgP+' дн</b></span><span class="pf">Цель <b>'+(s.goal==='pregnancy'?'беременность':(s.goal==='conceive'?'зачатие':'цикл'))+'</b></span><span class="pf">Хранилище <b>'+(REV?'облако ✓':'локально')+'</b></span></div>'+
  '<div style="height:10px"></div><button class="btn btn-p" data-a="profile">⚙️ Изменить данные и цель</button></div>';
+  h+='<div style="height:8px"></div><button class="btn btn-g" data-a="switchmode">'+(D.settings.mode==='partner'?'🌸 Переключиться на свой цикл':'💞 Режим партнёра')+'</button>';
  var r=s.reminders;
  h+='<div class="card"><div class="sec">🔔 Напоминания в Telegram</div>'+
  '<div class="sw"><div><div class="t">За 3 дня до менструации</div><div class="s">Бот напишет заранее</div></div><button class="toggle'+(r.period?' on':'')+'" data-a="rem" data-k="period"></button></div>'+
@@ -700,9 +708,15 @@ function drawDay(){
  var d=UI.draft,ds=UI.dDate,st=stats(),ph=phaseAt(parse(ds),st),P=ph?PH[ph]:null,sp=spanAt(parse(ds),st);
  var h=head(fFull(parse(ds)))+'<p class="muted" style="margin:-4px 0 12px">'+(P?P.i+' '+P.n:'')+(sp?' · день менструации '+(diff(sp.s,parse(ds))+1):'')+'</p>';
  var isStart=D.periods.some(function(p){return p.start===ds;});
- if(sp)h+='<div class="row" style="margin-bottom:12px"><button class="btn btn-p btn-sm" data-a="endset" data-id="'+sp.p.id+'" data-d="'+ds+'">🏁 Закончилась здесь</button><button class="btn btn-s btn-sm" data-a="peredit" data-id="'+sp.p.id+'">✏️ Даты</button></div>';
- else if(!isStart)h+='<button class="btn btn-p" style="margin-bottom:12px" data-a="peradd" data-d="'+ds+'">🩸 Менструация началась</button>';
- else h+='<button class="btn btn-d" style="margin-bottom:12px" data-a="perdel" data-id="'+(D.periods.filter(function(p){return p.start===ds;})[0]||{}).id+'">🗑 Убрать начало</button>';
+ if(isStart){
+  var pid=(D.periods.filter(function(p){return p.start===ds;})[0]||{}).id;
+  h+='<div class="lock" style="background:color-mix(in srgb,var(--per) 12%,var(--surf2));border-color:color-mix(in srgb,var(--per) 32%,var(--line));margin-bottom:12px">🩸<div class="tiny">Это первый день менструации. Удаление уберёт всю запись цикла.</div></div>';
+  h+='<div class="row" style="margin-bottom:12px"><button class="btn btn-s btn-sm" data-a="peredit" data-id="'+pid+'">✏️ Даты</button><button class="btn btn-d btn-sm" data-a="perdel" data-id="'+pid+'">🗑 Удалить менструацию</button></div>';
+ } else if(sp){
+  h+='<div class="row" style="margin-bottom:12px"><button class="btn btn-p btn-sm" data-a="endset" data-id="'+sp.p.id+'" data-d="'+ds+'">🏁 Закончилась здесь</button><button class="btn btn-s btn-sm" data-a="peredit" data-id="'+sp.p.id+'">✏️ Даты</button><button class="btn btn-d btn-sm" data-a="perdel" data-id="'+sp.p.id+'">🗑</button></div>';
+ } else {
+  h+='<button class="btn btn-p" style="margin-bottom:12px" data-a="peradd" data-d="'+ds+'">🩸 Менструация началась</button>';
+ }
  h+='<div class="fg"><div class="fl">Выделения</div><div class="seg">'+['Нет','💧','💧💧','💧💧💧'].map(function(l,i){return '<button class="chip'+(d.flow===i?' on':'')+'" data-a="dset" data-k="flow" data-v="'+i+'">'+l+'</button>';}).join('')+'</div></div>';
  h+='<div class="fg"><div class="fl">Настроение</div><div class="seg">'+MOODS.map(function(m){return '<button class="chip'+(d.mood===m[0]?' on':'')+'" data-a="dset" data-k="mood" data-v="'+m[0]+'" style="font-size:1.05rem">'+m[1]+'</button>';}).join('')+'</div></div>';
  h+=lvlF('Энергия','energy',d.energy);
@@ -712,7 +726,7 @@ function drawDay(){
  '<input class="input" data-in="dweight" value="'+esc(d.weight)+'" inputmode="decimal" placeholder="Вес, кг">'+
  '<input class="input" data-in="dsleep" value="'+esc(d.sleep)+'" inputmode="decimal" placeholder="Сон, часов">'+
  '<input class="input" data-in="dwater" value="'+esc(d.water)+'" inputmode="numeric" placeholder="Вода, стаканов"></div></div>';
- h+='<div class="fg"><div class="fl">Тест ЛГ</div><div class="seg">'+[['','—'],['neg','Отрицательный'],['pos','Положительный']].map(function(o){return '<button class="chip'+(d.lh===o[0]?' on':'')+'" data-a="dset" data-k="lh" data-v="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div><input class="input" style="margin-top:7px" data-in="dlhr" value="'+esc(d.lhr)+'" inputmode="decimal" placeholder="T/C ratio, напр. 1.2 (необязательно)"></div>';
+ h+='<div class="fg"><div class="fl">Тест ЛГ</div><div class="seg">'+[['','—'],['neg','Отрицательный'],['pos','Положительный']].map(function(o){return '<button class="chip'+(d.lh===o[0]?' on':'')+'" data-a="dset" data-k="lh" data-v="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div><input class="input" style="margin-top:7px" data-in="dlhr" value="'+esc(d.lhr)+'" inputmode="decimal" placeholder="T/C ratio, напр. 1.2"></div>';
  h+=segF('Шеечная слизь',MUCUS,'mucus',d.mucus);
  h+='<div class="fg"><div class="fl">Контрацепция</div><div class="sw" style="border:none;padding:4px 0"><div><div class="t">Таблетка принята</div></div><button class="toggle'+(d.pill?' on':'')+'" data-a="dpill"></button></div></div>';
  h+='<div class="fg"><div class="fl">Близость</div>'+lvlF('Секс','sex',d.sex);
@@ -721,7 +735,7 @@ function drawDay(){
  h+=lvlF('Желание','desire',d.desire)+lvlF('Соло','solo',d.solo)+lvlF('Близость без секса','touch',d.touch)+lvlF('Дискомфорт','pain',d.pain)+lvlF('Не хотелось','none',d.none)+'</div>';
  if(d.pain)h+='<div class="lock" style="background:color-mix(in srgb,var(--pain) 12%,var(--surf2));border-color:color-mix(in srgb,var(--pain) 32%,var(--line))">⚠️<div class="tiny">Боль при близости — не то, что нужно терпеть. Если повторяется, покажись гинекологу.</div></div><div style="height:12px"></div>';
  h+='<div class="fg"><div class="fl">Заметка</div><textarea class="input" data-in="dnote" placeholder="Что хочется запомнить?">'+esc(d.note)+'</textarea></div>';
- h+='<button class="btn btn-p" data-a="dsave">Сохранить день ✓</button><div style="height:8px"></div><button class="btn btn-d" data-a="ddel">Удалить записи дня</button>';
+ h+='<button class="btn btn-p" data-a="dsave">Сохранить день ✓</button><div style="height:8px"></div><button class="btn btn-d" data-a="ddel">🗑 Удалить все записи этого дня</button>';
  openSheet(h);
 }
 function openEnd(id){var p=D.periods.filter(function(x){return x.id===id;})[0];if(!p)return;
@@ -789,11 +803,44 @@ function applyLook(){var s=D.settings,r=document.documentElement;r.setAttribute(
  r.style.setProperty('--glow',s.glow/100);r.style.setProperty('--bgi',s.bg/100);r.style.setProperty('--fs',s.font/100);
  r.classList.toggle('noblur',!s.blur);r.classList.toggle('nomotion',!s.motion);
  try{if(TG){var bg=getComputedStyle(document.body).backgroundColor;TG.setBackgroundColor(bg);TG.setHeaderColor(bg);}}catch(e){}}
-function setTab(n){UI.tab=n;var t=document.querySelectorAll('.tab');for(var i=0;i<t.length;i++)t[i].classList.remove('on');
+function applyMode(){
+ var partner=D.settings.mode==='partner';
+ document.querySelectorAll('.nb[data-own]').forEach(function(b){b.style.display=partner?'none':'';});
+ if(partner&&['today','diary','ins'].indexOf(UI.tab)>=0)UI.tab='partner';
+}
+function renderPartnerCal(){
+ var x=(D.partners||[])[0];
+ if(!x||!x.snap){$('#t-cal').innerHTML='<div class="card"><div class="empty"><div class="e">💞</div><p class="muted">Подключи ссылку девушки во вкладке «Партнёр» — здесь появится её календарь.</p><div style="height:12px"></div><button class="btn btn-p" data-a="go" data-tab="partner">💞 Подключить</button></div></div>';return;}
+ var sn=x.snap,list=(sn.s||[]).map(function(s,i){return{start:s,len:(sn.L&&sn.L[i])||sn.p||5,end:null};});
+ var st=statsOfExt(list,sn.c||28,sn.p||5),t=today(),y=UI.calY,mo=UI.calM,last=new Date(y,mo+1,0),shift=(new Date(y,mo,1).getDay()+6)%7,pr=preds(st,10);
+ var h='<div class="card"><div class="sec">📅 Календарь · '+esc(sn.n||'Партнёр')+'</div><div class="calh"><div class="calt">'+MON[mo]+' '+y+'</div><div style="display:flex;gap:5px"><button class="ib" data-a="cprev">‹</button><button class="ib" style="width:auto;padding:0 11px;font-size:.72rem;font-weight:800" data-a="cnow">Сегодня</button><button class="ib" data-a="cnext">›</button></div></div><div class="calg">';
+ WD.forEach(function(w){h+='<div class="wd">'+w+'</div>';});
+ for(var i=0;i<shift;i++)h+='<div class="day dim"></div>';
+ for(var d=1;d<=last.getDate();d++){
+  var dt=new Date(y,mo,d),f=fmt(dt),cls='day',sp=spanAt(dt,st),ph=phaseAt(dt,st);
+  if(sp)cls+=' per';else{var isP=false;for(var p=0;p<pr.length;p++)if(dt>=pr[p]&&dt<=addD(pr[p],st.avgP-1)){isP=true;break;}
+   if(isP)cls+=' pred';else if(ph==='ovulation')cls+=' ovud';else if(ph==='fertile')cls+=' fertd';}
+  if(f===fmt(t))cls+=' now';
+  h+='<button class="'+cls+'" data-a="pcalday" data-d="'+f+'">'+d+'</button>';
+ }
+ h+='</div><div class="legend"><span><i class="lg" style="background:var(--per)"></i>менструация</span><span><i class="lg" style="border:1.5px dashed var(--per)"></i>прогноз</span><span><i class="lg" style="background:color-mix(in srgb,var(--fer) 22%,var(--surf2))"></i>фертильно</span><span><i class="lg" style="background:color-mix(in srgb,var(--ovu) 30%,var(--surf2))"></i>овуляция</span></div><p class="tiny" style="margin-top:9px">Нажми на день — фаза и советы, как поддержать.</p></div>';
+ $('#t-cal').innerHTML=h;
+}
+function openPartnerDay(ds){
+ var x=(D.partners||[])[0];if(!x||!x.snap)return;
+ var sn=x.snap,list=(sn.s||[]).map(function(s,i){return{start:s,len:(sn.L&&sn.L[i])||sn.p||5,end:null};});
+ var st=statsOfExt(list,sn.c||28,sn.p||5),ph=phaseAt(parse(ds),st)||'follicular',P=PH[ph]||PH.follicular,sp=spanAt(parse(ds),st);
+ var h=head(fFull(parse(ds)))+'<div class="pchip" style="background:color-mix(in srgb,'+P.c+' 20%,var(--surf));color:'+P.c+';margin:0 0 12px">'+P.i+' '+P.n+(sp?' · день '+ (diff(sp.s,parse(ds))+1):'')+'</div>'+
+ '<p class="muted" style="margin-bottom:12px">'+esc(P.d)+'</p>'+
+ '<div class="care"><h4>💞 Как поддержать</h4><ul>'+careTips(ph).map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ul></div>'+
+ '<div style="height:12px"></div><button class="btn btn-s" data-a="close">Понятно 💗</button>';
+ openSheet(h);
+}
+function setTab(n){UI.tab=n;applyMode();n=UI.tab;var t=document.querySelectorAll('.tab');for(var i=0;i<t.length;i++)t[i].classList.remove('on');
  var el=$('#t-'+n);if(el)el.classList.add('on');
  var b=document.querySelectorAll('.nb');for(var j=0;j<b.length;j++)b[j].classList.toggle('on',b[j].dataset.tab===n);
  renderAll();backBtn();scrollTo({top:0,behavior:D.settings.motion?'smooth':'auto'});}
-function renderAll(){if(UI.tab==='today')renderToday();else if(UI.tab==='cal')renderCal();else if(UI.tab==='diary')renderDiary();else if(UI.tab==='ins')renderIns();else if(UI.tab==='partner')renderPartner();else renderMore();}
+function renderAll(){if(UI.tab==='today')renderToday();else if(UI.tab==='cal'){if(D.settings.mode==='partner')renderPartnerCal();else renderCal();}else if(UI.tab==='diary')renderDiary();else if(UI.tab==='ins')renderIns();else if(UI.tab==='partner')renderPartner();else renderMore();}renderDiary();else if(UI.tab==='ins')renderIns();else if(UI.tab==='partner')renderPartner();else renderMore();}
 function buy(pack){if(UI.busy)return;var i=init();if(!i){toast('Открой Bloom внутри Telegram 🌸');return;}
  if(!TG.openInvoice){toast('Обнови Telegram 📲');return;}
  UI.busy=pack;renderAll();
@@ -806,7 +853,7 @@ function buy(pack){if(UI.busy)return;var i=init();if(!i){toast('Открой Blo
   try{TG.onEvent('invoiceClosed',function(ev){fin(ev&&ev.status);});}catch(e){}
  }).catch(function(){UI.busy=null;renderAll();toast('Нет связи 📡');});}
 function syncPacks(){if(!init())return;api('/api/me?initData='+encodeURIComponent(init()),null,'GET').then(function(r){if(r.j&&r.j.ok){D.plus.packs=r.j.packs;ADMIN=!!r.j.admin;saveLocal();renderAll();}});}
-function obGo(n){UI.ob=clamp(n,0,2);var s=document.querySelectorAll('.os');for(var i=0;i<s.length;i++)s[i].classList.toggle('on',i===UI.ob);
+function obGo(n){UI.ob=clamp(n,0,3);var s=document.querySelectorAll('.os');for(var i=0;i<s.length;i++)s[i].classList.toggle('on',i===UI.ob);
  var d=document.querySelectorAll('.odots i');for(var j=0;j<d.length;j++)d[j].classList.toggle('on',j===UI.ob);}
 document.addEventListener('click',function(ev){
  var el=ev.target.closest('[data-a]');if(!el)return;
@@ -832,8 +879,15 @@ document.addEventListener('click',function(ev){
  case 'dsym':{var ix=UI.draft.syms.indexOf(v);if(ix>=0)UI.draft.syms.splice(ix,1);else UI.draft.syms.push(v);el.classList.toggle('on');break;}
  case 'dpill':UI.draft.pill=!UI.draft.pill;drawDay();break;
  case 'dsave':{var o=clone(UI.draft);delete o.id;['sleep','water','weight','bbt','lhr'].forEach(function(f){if(o[f]==='')delete o[f];else o[f]=+o[f]||o[f];});setDay(UI.dDate,o);closeSheet();renderAll();toast('День сохранён 💗');hap('ok');break;}
- case 'ddel':{var snap=getDay(UI.dDate);delDay(UI.dDate);closeSheet();renderAll();UI.undo=function(){D.days[UI.dDate]=snap;touch();renderAll();};toast('Записи дня удалены','Отменить');break;}
+ case 'ddel':{var ds=UI.dDate,snapD=getDay(ds),per=D.periods.filter(function(p){return p.start===ds;})[0];
+  var msg=per?'Удалить менструацию и все записи этого дня?':'Удалить все записи этого дня?';
+  if(!confirm(msg))break;
+  if(per)D.periods=D.periods.filter(function(p){return p.id!==per.id;});
+  delDay(ds);closeSheet();renderAll();hap('ok');
+  UI.undo=function(){if(per)D.periods.push(per);if(Object.keys(snapD).length)D.days[ds]=snapD;touch();renderAll();};
+  toast(per?'Менструация и записи удалены':'Записи дня удалены','Отменить');break;}
  case 'profile':openProfile();break;
+   case 'switchmode':{D.settings.mode=D.settings.mode==='partner'?'own':'partner';touch();applyMode();setTab(D.settings.mode==='partner'?'partner':'today');toast(D.settings.mode==='partner'?'Режим партнёра 💞':'Свой цикл 🌸');break;}
  case 'pfgoal':UI.draft.goal=v;drawProfile();break;
  case 'pfmode':UI.draft[k]=v;drawProfile();break;
  case 'pfsave':{var pd2=UI.draft,s=D.settings,old={s:clone(s),p:clone(D.periods)};
@@ -907,10 +961,16 @@ document.addEventListener('click',function(ev){
  case 'adminstats':api('/api/admin/stats?initData='+encodeURIComponent(init()),null,'GET').then(function(r){
   if(r.j&&r.j.ok)openSheet(head('📊 Сервер')+'<div class="prow"><b>Пользователей</b><span>'+r.j.users+'</span></div><div class="prow"><b>Активных за неделю</b><span>'+r.j.active+'</span></div><div class="prow"><b>Живых ссылок</b><span>'+r.j.shares+'</span></div><div class="prow"><b>Покупок</b><span>'+r.j.buys+'</span></div><div style="height:12px"></div><button class="btn btn-s" data-a="close">Закрыть</button>');
   else toast('Только для владельца');});break;
+  case 'obmode':{UI.obd.mode=v;var ch=$('#obmode').children;for(var i3=0;i3<ch.length;i3++)ch[i3].classList.toggle('on',ch[i3].dataset.v===v);break;}
+ case 'pcalday':openPartnerDay(d);break;
  case 'obgoal':{UI.obd.goal=v;var ch=$('#obgoal').children;for(var i2=0;i2<ch.length;i2++)ch[i2].classList.toggle('on',ch[i2].dataset.v===v);$('#obduewrap').style.display=v==='pregnancy'?'block':'none';break;}
- case 'obnext':obGo(UI.ob+1);break;
+ case 'obnext':{if(UI.ob===0&&UI.obd.mode==='partner'){obGo(3);}else obGo(UI.ob+1);break;}
  case 'obback':obGo(UI.ob-1);break;
- case 'obdone':{D.settings.name=UI.obd.name;D.settings.goal=UI.obd.goal;D.settings.due=UI.obd.due;D.settings.cycleLen=UI.obd.cycle;D.settings.periodLen=UI.obd.period;
+ case 'obdone':{D.settings.name=UI.obd.name;D.settings.mode=UI.obd.mode||'own';
+  if(D.settings.mode==='partner'){var lk=($('#oblink').value||'').trim();if(lk)addPartnerLink(lk,true);D.meta.onboarded=true;touch();$('#ob').classList.remove('on');applyMode();setTab('partner');toast('Аккаунт партнёра готов 💞');hap('ok');break;}
+  D.settings.goal=UI.obd.goal;D.settings.due=UI.obd.due;D.settings.cycleLen=UI.obd.cycle;D.settings.periodLen=UI.obd.period;
+  if(UI.obd.goal!=='pregnancy')D.periods=[{id:uid(),start:UI.obd.date,len:UI.obd.period,end:null}];
+  D.meta.onboarded=true;touch();$('#ob').classList.remove('on');applyMode();setTab('today');toast('Добро пожаловать в Bloom 🌸');hap('ok');break;}
   if(UI.obd.goal!=='pregnancy')D.periods=[{id:uid(),start:UI.obd.date,len:UI.obd.period,end:null}];
   D.meta.onboarded=true;touch();$('#ob').classList.remove('on');setTab('today');toast('Добро пожаловать в Bloom 🌸');hap('ok');break;}
  case 'undo':if(UI.undo){UI.undo();UI.undo=null;toast('Восстановлено ↩');hap('ok');}break;
@@ -955,9 +1015,9 @@ document.addEventListener('drop',function(e){var el=e.target.closest('[data-drag
  applyLook();
  if(location.hash.indexOf('#s=')===0){addPartnerLink(location.hash.slice(3),true);UI.tab='partner';try{history.replaceState(null,'',location.pathname);}catch(e){}}
  var od=$('#obdate');od.value=fmt(today());od.max=fmt(today());
- if(!D.meta.onboarded&&!D.periods.length&&D.settings.goal!=='pregnancy')$('#ob').classList.add('on');
+  if(!D.meta.onboarded&&!D.periods.length&&D.settings.mode!=='partner'&&D.settings.goal!=='pregnancy')$('#ob').classList.add('on');
  if(localStorage.getItem(PINKEY))$('#lock').classList.add('on');
- setTab(UI.tab);
+ applyMode();setTab(UI.tab);
  pull().then(function(){loadShares();setTimeout(function(){RING.size=0;layoutRing(false);},250);});
  setInterval(function(){if(UI.tab==='partner')pullPartners();},120000);
  setTimeout(function(){RING.size=0;layoutRing(false);},400);
