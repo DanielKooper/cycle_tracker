@@ -429,7 +429,10 @@ def me():
 # ═══════════ СЕРВИС ═══════════
 @app.get("/api/health")
 def health():
-    return jsonify(ok=True, status="alive", build=BUILD)
+    st = persist.status()
+    return jsonify(ok=True, status="alive", build=BUILD,
+                   data_dir=DATA_DIR, persistent=st["persistent"],
+                   storage=st["backend"], storage_ready=st["ready"])
 
 
 @app.get("/api/config")
