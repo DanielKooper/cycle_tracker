@@ -107,11 +107,18 @@ _lock = threading.Lock()
 LAST_ERROR = {"time": 0, "method": "", "description": ""}
 
 
+@contextmanager
 def db():
-    os.makedirs(DATA_DIR, exist_ok=True)
     c = sqlite3.connect(DB_PATH, timeout=20)
     c.row_factory = sqlite3.Row
-    return c
+    before = c.total_changes
+    try:
+        with c:
+            yield c
+        if c.total_changes != before:
+            persist.touch(DB_PATH)
+    finally:
+        c.close()
 
 
 def init_db():
@@ -123,6 +130,10 @@ def init_db():
         """)
 
 
+import persist
+from contextlib import contextmanager
+
+persist.restore(DB_PATH)
 init_db()
 
 
